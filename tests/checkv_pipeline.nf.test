@@ -1,0 +1,102 @@
+nextflow_pipeline {
+    name "CheckV integration with the assembly workflow"
+    script "../main.nf"
+    tag "checkv"
+
+    test("CheckV and QUAST run independently with annotation omitted - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_annotation = true
+                skip_checkv = false
+                checkv_db = "$projectDir/tests/fixtures/checkv/db"
+                checkv_db_version = 'synthetic-stub'
+            }
+        }
+        then {
+            assert workflow.success
+            assert file("$outputDir/assembly_qc/checkv/sample1-unicycler/quality_summary.tsv").exists()
+            assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
+            assert !workflow.trace.succeeded().any { it.name.contains(':PROKKA') }
+            assert file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").text.contains('checkv: 1.0.3')
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml")).match()
+        }
+    }
+
+    test("skipping CheckV ignores its database options and preserves QUAST - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_annotation = true
+                skip_checkv = true
+                checkv_db = '/nonexistent-checkv-stub-fixture'
+                checkv_db_download = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert !workflow.trace.succeeded().any { it.name.contains('CHECKV') }
+            assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
+            assert !file("$outputDir/pipeline_info/checkv_database.json").exists()
+        }
+    }
+    test("enabled CheckV requires an explicit database choice") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_checkv = false
+                skip_kraken2 = true
+                skip_kmerfinder = true
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains("CheckV requires '--checkv_db'")
+        }
+    }
+
+    test("local database and download cannot be combined") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_checkv = false
+                checkv_db = "$projectDir/tests/fixtures/checkv/db"
+                checkv_db_download = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains("Use either '--checkv_db' or '--checkv_db_download'")
+        }
+    }
+}

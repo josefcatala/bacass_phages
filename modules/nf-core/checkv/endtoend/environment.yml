@@ -1,0 +1,7 @@
+channels:
+  - conda-forge
+  - bioconda
+
+dependencies:
+  - bioconda::checkv=1.0.3
+  - bioconda::diamond=2.1.8

@@ -10,6 +10,10 @@
 
 ## Pipeline tools
 
+- [CheckV](https://doi.org/10.1038/s41587-020-00774-7)
+
+  > Nayfach S et al. CheckV assesses the quality and completeness of metagenome-assembled viral genomes. Nature Biotechnology (2021). doi: 10.1038/s41587-020-00774-7.
+
 - [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
 
 > Andrews, S. (2010). FastQC: A Quality Control Tool for High Throughput Sequence Data [Online].

@@ -1,0 +1,85 @@
+nextflow_workflow {
+    name "CheckV database routing and assembly identity"
+    script "../main.nf"
+    workflow "FASTA_CHECKV"
+    tag "checkv"
+
+    test("local database is reused for plain and compressed assemblies - stub") {
+        options "-stub-run"
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-short-unicycler', sample:'sample1', assembler:'unicycler', assembly_type:'short', polish:null], file('$projectDir/tests/fixtures/checkv/assembly.fna')],
+                    [[id:'sample1-short-megahit', sample:'sample1', assembler:'megahit', assembly_type:'short', polish:null], file('$projectDir/tests/fixtures/checkv/assembly.fna.gz')],
+                    [[id:'sample2-long-flye-medaka', sample:'sample2', assembler:'flye', assembly_type:'long', polish:'medaka'], file('$projectDir/tests/fixtures/checkv/assembly.fna')]
+                )
+                input[1] = '$projectDir/tests/fixtures/checkv/db'
+                input[2] = false
+                input[3] = 'synthetic-stub'
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def rows = workflow.out.quality_summary
+            assert rows.size() == 3
+            assert rows.collect { it[0].id }.sort() == ['sample1-short-megahit', 'sample1-short-unicycler', 'sample2-long-flye-medaka']
+            assert rows.find { it[0].sample == 'sample2' }[0].polish == 'medaka'
+            assert rows.findAll { it[0].sample == 'sample1' }.collect { it[0].assembler }.sort() == ['megahit', 'unicycler']
+            assert workflow.out.completeness.size() == 3
+            assert workflow.out.contamination.size() == 3
+            assert workflow.out.complete_genomes.size() == 3
+            assert workflow.out.proviruses.size() == 3
+            assert workflow.out.viruses.size() == 3
+            def manifest = new groovy.json.JsonSlurper().parseText(file(workflow.out.database_info[0]).text)
+            assert manifest.release == 'synthetic-stub'
+            assert manifest.metadata_sha256.size() == 2
+            assert !workflow.trace.succeeded().any { it.name.contains('DOWNLOADDATABASE') }
+            for (row in rows) {
+                assert file("$outputDir/assembly_qc/checkv/${row[0].id}/quality_summary.tsv").exists()
+            }
+        }
+    }
+
+    test("explicit database download resolves official stub layout - stub") {
+        options "-stub-run"
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'download-test', sample:'download-test', assembler:'flye'], file('$projectDir/tests/fixtures/checkv/assembly.fna')])
+                input[1] = null
+                input[2] = true
+                input[3] = 'synthetic-stub'
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.quality_summary.size() == 1
+            def manifest = new groovy.json.JsonSlurper().parseText(file(workflow.out.database_info[0]).text)
+            assert manifest.acquisition == 'checkv download_database'
+            assert workflow.trace.succeeded().count { it.name.contains('DOWNLOADDATABASE') } == 1
+        }
+    }
+
+    test("incompatible database layout fails clearly") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = '$projectDir/tests/fixtures/checkv'
+                input[2] = false
+                input[3] = 'synthetic-stub'
+                """
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains('missing required files')
+        }
+    }
+}

@@ -38,6 +38,62 @@ shortNlong    ./data/S1_R1.fastq.gz    ./data/S1_R2.fastq.gz    ./data/S1_long_f
 
 An [example samplesheet](../assets/samplesheet.tsv) has been provided with the pipeline.
 
+## CheckV viral assembly quality
+
+CheckV is optional in this first fork increment and is skipped by default.
+For a phage analysis with an existing database:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --skip_checkv false --checkv_db /path/to/checkv-db-v1.5 \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+Choose the assembly and annotation options appropriate to your reads separately.
+Pharokka is not yet integrated. QUAST and the current annotation options remain
+available independently of CheckV. Supplying a database alone does not enable
+CheckV; `--skip_checkv false` is required. When CheckV is skipped, its database
+options are ignored and no CheckV database download or assessment is launched.
+
+`--checkv_db` must point to an unpacked database root, not its parent, an archive,
+or a single index. Preflight checks require the four files checked by CheckV
+1.0.3: `genome_db/checkv_reps.dmnd`, `genome_db/checkv_reps.tsv`,
+`genome_db/checkv_error.tsv` and `hmm_db/checkv_hmms.tsv`, plus the directory
+`hmm_db/checkv_hmms/`.
+These are layout checks; they cannot establish index/content compatibility.
+The official end-to-end module pins CheckV 1.0.3 and DIAMOND 2.1.8.
+
+The database release is inferred from a root named `checkv-db-v<version>`. For a
+renamed directory, supply `--checkv_db_version v1.5` (using its actual release).
+If both a recognizable root name and an explicit release are supplied, they must
+match. A user-supplied label is recorded as such; it does not authenticate the
+database. Preserve the source archive, its checksum and any custom-build history.
+
+Alternatively, explicitly request database preparation:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --skip_checkv false --checkv_db_download \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+The official CheckV downloader resolves `CURRENT_RELEASE.txt`, downloads that
+release and builds its DIAMOND index. This can require substantial storage and
+network access. No download occurs as an implicit fallback. `--checkv_db` and
+`--checkv_db_download` are mutually exclusive. For reproducible later runs, reuse
+the published versioned directory with `--checkv_db` rather than resolving the
+current release again. `--checkv_db_version` is a label/check, not a way to ask
+the downloader for an older release.
+
+One database is shared by all assemblies in the run. Software versions enter the
+existing pipeline version report; database provenance is recorded separately in
+`pipeline_info/checkv_database.json`. This includes the release label, acquisition
+source and SHA-256 values for two metadata tables, not a full database checksum.
+CheckV results are published separately and are not yet added to the custom
+MultiQC tables. See [output interpretation](output.md#checkv-viral-quality-assessment).
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:

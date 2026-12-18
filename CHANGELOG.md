@@ -3,6 +3,17 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased — phage fork
+
+### Added
+
+- Optional CheckV assessment per final assembly using pinned official modules.
+- Explicit local database or download selection, database layout/release checks,
+  provenance metadata and separate publication of viral QC results.
+- Synthetic stub and parameter validation tests for the CheckV integration.
+
+The inherited bacterial defaults are retained; enable CheckV with `--skip_checkv false`.
+
 ## v2.7.0 nf-core/bacass - "Scarlet Brass Nautilus" (2026/10/27)
 
 ### `Changed`

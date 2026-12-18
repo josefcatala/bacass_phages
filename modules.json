@@ -60,6 +60,16 @@
                         "git_sha": "cf735af4433f2dc8e410f67012dff824ef9990eb",
                         "installed_by": ["modules"]
                     },
+                    "checkv/downloaddatabase": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"]
+                    },
+                    "checkv/endtoend": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"]
+                    },
                     "dragonflye": {
                         "branch": "master",
                         "git_sha": "ccfd6f5c2e6a24f50c7713e9a5ab887056ec9416",

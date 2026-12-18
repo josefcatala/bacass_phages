@@ -223,6 +223,32 @@
                 }
             }
         },
+        "checkv_options": {
+            "title": "CheckV options",
+            "type": "object",
+            "description": "Optional viral assembly quality assessment",
+            "fa_icon": "fas fa-virus",
+            "properties": {
+                "checkv_db": {
+                    "type": ["string", "null"],
+                    "description": "Existing unpacked CheckV database root containing genome_db and hmm_db."
+                },
+                "checkv_db_download": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Explicitly download CheckV's current database and build its DIAMOND index. Mutually exclusive with checkv_db."
+                },
+                "checkv_db_version": {
+                    "type": ["string", "null"],
+                    "description": "Database release label (for example v1.5). Required unless the root directory is named checkv-db-v<version>."
+                },
+                "skip_checkv": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip CheckV. Set false to enable the optional viral QC branch; existing bacterial defaults remain unchanged."
+                }
+            }
+        },
         "busco_options": {
             "title": "BUSCO options",
             "type": "object",
@@ -534,6 +560,9 @@
         },
         {
             "$ref": "#/$defs/assembly_parameters"
+        },
+        {
+            "$ref": "#/$defs/checkv_options"
         },
         {
             "$ref": "#/$defs/busco_options"

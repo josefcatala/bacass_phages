@@ -1,0 +1,52 @@
+nextflow_function {
+    name "CheckV database identity and download root"
+    script "../main.nf"
+    tag "checkv"
+
+    test("versioned download directory is retained as a single root") {
+        function "checkvDownloadedDatabaseRoot"
+        when {
+            function {
+                """
+                input[0] = [file('$projectDir/tests/fixtures/checkv/db')]
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.toString().endsWith('/tests/fixtures/checkv/db')
+        }
+    }
+
+    test("directory release mismatch is rejected") {
+        function "checkvDatabaseRelease"
+        when {
+            function {
+                """
+                input[0] = file('checkv-db-v1.5')
+                input[1] = 'v9.9'
+                """
+            }
+        }
+        then {
+            assert !function.success
+            assert "${function.stdout}${function.stderr}".contains('does not match')
+        }
+    }
+
+    test("unversioned local directory needs an explicit release label") {
+        function "checkvDatabaseRelease"
+        when {
+            function {
+                """
+                input[0] = file('renamed-db')
+                input[1] = null
+                """
+            }
+        }
+        then {
+            assert !function.success
+            assert "${function.stdout}${function.stderr}".contains('Cannot identify the CheckV database release')
+        }
+    }
+}

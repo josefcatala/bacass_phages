@@ -194,6 +194,14 @@ workflow PIPELINE_COMPLETION {
 // Check and validate pipeline parameters
 //
 def validateInputParameters() {
+    if (!params.skip_checkv) {
+        if (params.checkv_db && params.checkv_db_download) {
+            error("Use either '--checkv_db' or '--checkv_db_download', not both.")
+        }
+        if (!params.checkv_db && !params.checkv_db_download) {
+            error("CheckV requires '--checkv_db' or an explicit '--checkv_db_download'.")
+        }
+    }
     // Add functions here for parameters validation
     // Check Kraken2 dependencies
     if (!params.skip_kraken2 && !params.kraken2db) {

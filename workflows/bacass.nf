@@ -59,6 +59,7 @@ include { QC_NANOPLOT_TOULLIGQC                 } from '../subworkflows/local/qc
 include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/kmerfinder_summary_download'
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
+include { FASTA_CHECKV                         } from '../subworkflows/local/fasta_checkv'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -942,6 +943,18 @@ workflow BACASS {
             skip: true
         }
         .set{ ch_assembly_for_gunzip }
+
+    //
+    // SUBWORKFLOW: CheckV, independent viral assembly quality assessment
+    //
+    if (!params.skip_checkv) {
+        FASTA_CHECKV (
+            ch_assembly,
+            params.checkv_db,
+            params.checkv_db_download,
+            params.checkv_db_version
+        )
+    }
 
     //
     // MODULE: BUSCO, assess genome assembly completeness

@@ -18,6 +18,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Taxonomic classification](#taxonomic-classification)
 - [Assembly Output](#assembly-output)
   - [Polished assemblies](#polished-assemblies)
+- [CheckV viral quality assessment](#checkv-viral-quality-assessment)
 - [Assembly QC with QUAST and BUSCO](#assembly-qc-with-quast-and-busco)
 - [Annotation](#annotation)
 - [Report](#report)
@@ -228,6 +229,28 @@ Assemblies that include ONT long reads, including hybrid assemblies, can be poli
   - `polished_genome.fa`: Polished consensus assembly in fasta format
 
 </details>
+
+## CheckV viral quality assessment
+
+When enabled, CheckV assesses each final assembly independently, retaining sample,
+assembler, assembly type and polishing metadata. Compressed assemblies are
+decompressed in a separate task; the original assembly is preserved.
+
+- `assembly_qc/checkv/<assembly-id>/`:
+  - `quality_summary.tsv`: integrated per-contig quality and completeness results.
+  - `completeness.tsv`: detailed completeness estimates and associated evidence.
+  - `contamination.tsv`: detected nonviral regions and contamination estimates.
+  - `complete_genomes.tsv`: candidate complete genomes and terminal-repeat evidence.
+  - `viruses.fna`, `proviruses.fna`: CheckV-derived sequences, kept separate from
+    the original assemblies and never used automatically as annotation inputs.
+- `pipeline_info/checkv_database.json`: release, source and metadata-table checksums.
+- `databases/checkv/`: prepared database files, only when explicit download is enabled.
+
+Estimates apply per contig. Do not sum completeness across contigs without a
+validated biological justification. An unavailable estimate is not proof of an
+incomplete genome, and terminal repeats do not establish physical circularity.
+CheckV complements QUAST and does not establish assembly correctness, purity or
+taxonomic identity on its own. Its tables are not yet integrated into MultiQC.
 
 ## Assembly QC with QUAST and BUSCO
 
