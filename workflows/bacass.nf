@@ -60,6 +60,7 @@ include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/km
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
 include { FASTA_CHECKV                         } from '../subworkflows/local/fasta_checkv'
+include { FASTA_PHAROKKA                       } from '../subworkflows/local/fasta_pharokka'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -971,6 +972,17 @@ workflow BACASS {
         )
         ch_busco_multiqc = BUSCO_BUSCO.out.short_summaries_txt
         ch_versions = ch_versions.mix(BUSCO_BUSCO.out.versions)
+    }
+
+    //
+    // SUBWORKFLOW: Pharokka, phage annotation independent of CheckV
+    //
+    if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
+        FASTA_PHAROKKA (
+            ch_assembly,
+            params.pharokka_db,
+            params.pharokka_db_download
+        )
     }
 
     //

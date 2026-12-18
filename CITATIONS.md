@@ -10,6 +10,10 @@
 
 ## Pipeline tools
 
+- [Pharokka](https://doi.org/10.1093/bioadv/vbac094)
+
+  > Bouras G et al. Pharokka: a fast scalable bacteriophage annotation tool. Bioinformatics Advances (2023). doi: 10.1093/bioadv/vbac094.
+
 - [CheckV](https://doi.org/10.1038/s41587-020-00774-7)
 
   > Nayfach S et al. CheckV assesses the quality and completeness of metagenome-assembled viral genomes. Nature Biotechnology (2021). doi: 10.1038/s41587-020-00774-7.

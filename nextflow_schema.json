@@ -310,7 +310,21 @@
                     "type": "string",
                     "default": "prokka",
                     "description": "The annotation method to annotate the final assembly.",
-                    "enum": ["prokka", "bakta", "dfast", "liftoff"]
+                    "enum": ["prokka", "bakta", "dfast", "liftoff", "pharokka"]
+                },
+                "pharokka_db": {
+                    "type": ["string", "null"],
+                    "description": "Unpacked Pharokka 1.8.0 database root for Pharokka 1.9.1, including VERSION_1_8_0."
+                },
+                "pharokka_db_download": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Explicitly prepare the pinned Pharokka 1.8.0 database. Mutually exclusive with pharokka_db."
+                },
+                "pharokka_args": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Additional Pharokka arguments. No genome reorientation is enabled by default."
                 },
                 "prokka_args": {
                     "type": "string",
@@ -368,7 +382,7 @@
                 "skip_annotation": {
                     "type": "boolean",
                     "fa_icon": "fas fa-forward",
-                    "description": "Skip annotating the assembly with Prokka /DFAST."
+                    "description": "Skip assembly annotation, including Pharokka and any annotation database preparation."
                 },
                 "skip_pycoqc": {
                     "type": "boolean",

@@ -194,6 +194,14 @@ workflow PIPELINE_COMPLETION {
 // Check and validate pipeline parameters
 //
 def validateInputParameters() {
+    if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
+        if (params.pharokka_db && params.pharokka_db_download) {
+            error("Use either '--pharokka_db' or '--pharokka_db_download', not both.")
+        }
+        if (!params.pharokka_db && !params.pharokka_db_download) {
+            error("Pharokka requires '--pharokka_db' or an explicit '--pharokka_db_download'.")
+        }
+    }
     if (!params.skip_checkv) {
         if (params.checkv_db && params.checkv_db_download) {
             error("Use either '--checkv_db' or '--checkv_db_download', not both.")

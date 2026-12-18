@@ -1,0 +1,140 @@
+nextflow_pipeline {
+    name "Pharokka annotation independence and parameter validation"
+    script "../main.nf"
+    tag "pharokka"
+
+
+    test("Pharokka runs with CheckV omitted - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = true
+                annotation_tool = 'pharokka'
+                pharokka_db = "$projectDir/tests/fixtures/pharokka/db"
+            }
+        }
+        then {
+            assert workflow.success
+            assert file("$outputDir/annotation/pharokka/sample1-unicycler_pharokka/sample1-unicycler.gbk").exists()
+            assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
+            assert !workflow.trace.succeeded().any { it.name.contains('CHECKV') || it.name.contains(':PROKKA') }
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml")).match()
+        }
+    }
+
+    test("CheckV and Pharokka run on the same final assembly - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = false
+                checkv_db = "$projectDir/tests/fixtures/checkv/db"
+                checkv_db_version = 'synthetic-stub'
+                annotation_tool = 'pharokka'
+                pharokka_db = "$projectDir/tests/fixtures/pharokka/db"
+            }
+        }
+        then {
+            assert workflow.success
+            assert file("$outputDir/assembly_qc/checkv/sample1-unicycler/quality_summary.tsv").exists()
+            assert file("$outputDir/annotation/pharokka/sample1-unicycler_pharokka/sample1-unicycler.gff").exists()
+            assert file("$outputDir/pipeline_info/checkv_database.json").exists()
+            assert file("$outputDir/pipeline_info/pharokka_database.json").exists()
+            assert file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").text.contains('pharokka: 1.9.1')
+        }
+    }
+
+    test("skip_annotation ignores Pharokka database options and preserves CheckV - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = false
+                checkv_db = "$projectDir/tests/fixtures/checkv/db"
+                checkv_db_version = 'synthetic-stub'
+                annotation_tool = 'pharokka'
+                skip_annotation = true
+                pharokka_db = '/nonexistent-pharokka-stub-fixture'
+                pharokka_db_download = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert !workflow.trace.succeeded().any { it.name.contains('PHAROKKA') }
+            assert file("$outputDir/assembly_qc/checkv/sample1-unicycler/quality_summary.tsv").exists()
+            assert !file("$outputDir/pipeline_info/pharokka_database.json").exists()
+        }
+    }
+
+    test("Pharokka requires an explicit database choice") {
+        when {
+            params {
+                outdir = "$outputDir"
+                annotation_tool = 'pharokka'
+                skip_kraken2 = true
+                skip_kmerfinder = true
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains("Pharokka requires '--pharokka_db'")
+        }
+    }
+
+    test("local Pharokka database and download cannot be combined") {
+        when {
+            params {
+                outdir = "$outputDir"
+                annotation_tool = 'pharokka'
+                pharokka_db = "$projectDir/tests/fixtures/pharokka/db"
+                pharokka_db_download = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains("Use either '--pharokka_db' or '--pharokka_db_download'")
+        }
+    }
+}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional Pharokka 1.9.1 annotation with explicit database 1.8.0 provisioning,
+  complete annotation directory publication and registered nf-core module patches.
+- Tests for Pharokka database validation, assembly identity and independence from CheckV.
+
 - Optional CheckV assessment per final assembly using pinned official modules.
 - Explicit local database or download selection, database layout/release checks,
   provenance metadata and separate publication of viral QC results.

@@ -51,7 +51,7 @@ nextflow run . -profile singularity \
 ```
 
 Choose the assembly and annotation options appropriate to your reads separately.
-Pharokka is not yet integrated. QUAST and the current annotation options remain
+Pharokka can be selected independently. QUAST and the current annotation options remain
 available independently of CheckV. Supplying a database alone does not enable
 CheckV; `--skip_checkv false` is required. When CheckV is skipped, its database
 options are ignored and no CheckV database download or assessment is launched.
@@ -93,6 +93,61 @@ existing pipeline version report; database provenance is recorded separately in
 source and SHA-256 values for two metadata tables, not a full database checksum.
 CheckV results are published separately and are not yet added to the custom
 MultiQC tables. See [output interpretation](output.md#checkv-viral-quality-assessment).
+
+## Pharokka phage annotation
+
+Select Pharokka explicitly; Prokka remains the inherited default in this increment:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --annotation_tool pharokka --pharokka_db /path/to/pharokka_v1.8.0_databases \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+CheckV is independent. Add `--skip_checkv false --checkv_db /path/to/checkv-db-v1.5`
+when both viral QC and annotation are wanted. Both branches use the final assembly,
+and neither uses CheckV-derived sequences to replace the annotation input.
+`--skip_annotation` suppresses Pharokka and its database preparation, while QC
+and assembly continue. When another annotation tool is selected, Pharokka's
+database parameters are ignored.
+
+The pinned tool is Pharokka 1.9.1, which requires the **1.8.0 database**, including
+the `VERSION_1_8_0` marker and the 9 August 2025 INPHARED sketch/metadata. Point
+`--pharokka_db` to the unpacked root, not an archive or its parent. The workflow
+checks the expected PHROGs, CARD, VFDB, INPHARED and HMM paths before annotation;
+this checks layout, not the contents or index compatibility.
+
+An explicit alternative is `--pharokka_db_download` instead of `--pharokka_db`.
+It invokes the official installer for database 1.8.0, whose source fixes the
+Zenodo archive and expected MD5. It requires substantial storage and download
+time, and is never enabled implicitly. The two database choices are mutually
+exclusive. Reuse the published directory under `databases/pharokka/` in later
+runs. Preserve archive checksums and the history of any database modifications.
+
+`--pharokka_args ' --skip_mash'` passes additional CLI options. Keep pipeline-owned
+input, output, prefix, database and thread arguments unchanged. The defaults do
+not request `--dnaapler` or `--terminase`, so genomes are not reoriented by the
+workflow. Explicit reorientation options produce derived annotation sequences;
+the original assembly remains separate. Original assemblies can be fragmented
+isolates: Pharokka's standard mode accepts multiple contigs. `--meta` changes
+gene-prediction/search behavior and is not enabled automatically.
+
+The complete output directory is exposed by a small, registered nf-core patch
+because the reviewed official module declares only selected tables. No search
+or gene-prediction command was changed by the patch. A separate stub-only patch
+updates database placeholders to release 1.8.0. See
+[implementation and validation](development/pharokka_integration.md).
+
+Database provenance is in `pipeline_info/pharokka_database.json`: release marker,
+source, expected upstream archive MD5 and SHA-256 values for two metadata tables.
+These are not full checksums of the unpacked database and do not authenticate its
+contents. Software versions enter the existing version report. Pharokka tables
+are not yet integrated into the custom MultiQC summaries.
+
+Pharokka inherits the `process_high` resource label (12 CPUs and 72 GB before
+profile overrides). Use an external resource configuration appropriate to your
+machine and dataset; no hardware-specific paths or limits are versioned here.
 
 ## Running the pipeline
 

@@ -56,6 +56,11 @@ annotation. The original bacterial defaults are retained during this first
 integration increment. See [CheckV usage](docs/usage.md#checkv-viral-assembly-quality)
 and [outputs](docs/output.md#checkv-viral-quality-assessment).
 
+Phage annotation is available with `--annotation_tool pharokka` and a compatible
+`--pharokka_db`. It runs independently of CheckV and preserves complete annotation
+directories, including GenBank, GFF, CDS FASTAs and logs. See
+[Pharokka usage](docs/usage.md#pharokka-phage-annotation).
+
 ### Assembly QC and annotation
 
 In all cases, the assembly is assessed using [QUAST](http://bioinf.spbau.ru/quast) and [BUSCO](https://busco.ezlab.org/). The resulting bacterial assembly is furthermore annotated using [Prokka](https://github.com/tseemann/prokka), [Bakta](https://github.com/oschwengers/bakta) or [DFAST](https://github.com/nigyta/dfast_core).

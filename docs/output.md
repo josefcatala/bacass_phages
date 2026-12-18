@@ -19,6 +19,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Assembly Output](#assembly-output)
   - [Polished assemblies](#polished-assemblies)
 - [CheckV viral quality assessment](#checkv-viral-quality-assessment)
+- [Pharokka phage annotation](#pharokka-phage-annotation)
 - [Assembly QC with QUAST and BUSCO](#assembly-qc-with-quast-and-busco)
 - [Annotation](#annotation)
 - [Report](#report)
@@ -251,6 +252,32 @@ validated biological justification. An unavailable estimate is not proof of an
 incomplete genome, and terminal repeats do not establish physical circularity.
 CheckV complements QUAST and does not establish assembly correctness, purity or
 taxonomic identity on its own. Its tables are not yet integrated into MultiQC.
+
+## Pharokka phage annotation
+
+With `--annotation_tool pharokka`, the complete annotation directory is published
+under `annotation/pharokka/<assembly-id>_pharokka/`. Assembly IDs retain sample,
+assembler and polishing provenance. The directory preserves all products from
+the pinned Pharokka version, including:
+
+- `<assembly-id>.gbk` and `<assembly-id>.gff`.
+- CDS nucleotide/protein FASTAs, normally `phanotate.ffn` and `phanotate.faa` in
+  standard mode. Their basename follows the selected gene predictor.
+- Merged CDS annotations, function counts, length/GC/CDS-density tables.
+- Optional CARD, VFDB and INPHARED Mash results, when produced.
+- Logs and any explicitly requested derived/reoriented products.
+
+The complete directory is also available on the subworkflow's `results` channel
+with the original metadata map, so files not individually declared by the
+upstream module are preserved. Pharokka does not promise a separate unchanged
+genome FASTA in this directory; retain the pipeline's original assembly products.
+The annotation's GenBank/GFF carry sequence information, and any reoriented
+FASTA remains a separate derived product. No automatic reorientation is enabled.
+
+`pipeline_info/pharokka_database.json` records database provenance; software
+versions remain in the common pipeline version report. Databases prepared through
+explicit download are published in `databases/pharokka/`. Pharokka outputs are
+not yet incorporated into custom MultiQC tables.
 
 ## Assembly QC with QUAST and BUSCO
 
