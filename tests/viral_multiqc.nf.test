@@ -28,6 +28,16 @@ nextflow_workflow {
             ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
                 assert html.contains(id)
             }
+            [checkv: ['ASSEMBLY QC: CheckV', [checkv_quality: 'Quality categories', checkv_contigs: 'Contigs']],
+             pharokka: ['ANNOTATION: Pharokka', [pharokka_functions: 'CDS functions', pharokka_contigs: 'Contigs']]].each { parent, details ->
+                assert html.count("class=\"mqc-module-title\" id=\"${parent}\">${details[0]}</h2>") == 1
+                def menu = html.substring(html.indexOf("href=\"#${parent}\" class=\"nav-l1\""))
+                menu = menu.substring(0, menu.indexOf('</ul>'))
+                details[1].each { child, title ->
+                    assert menu.contains("href=\"#${child}\" class=\"nav-l2\">${title}</a>")
+                    assert !html.contains("href=\"#${child}\" class=\"nav-l1\"")
+                }
+            }
             assert html.indexOf('href="#checkv_quality"') < html.indexOf('href="#checkv_contigs"')
             assert html.indexOf('href="#checkv_contigs"') < html.indexOf('href="#pharokka_functions"')
             assert html.indexOf('href="#pharokka_functions"') < html.indexOf('href="#pharokka_contigs"')
@@ -53,6 +63,7 @@ nextflow_workflow {
         then {
             assert workflow.success
             def html = file(workflow.out.report[0]).text
+            assert html.contains('href="#checkv" class="nav-l1">ASSEMBLY QC: CheckV</a>')
             assert html.contains('checkv_contigs_plot')
             assert !html.contains('pharokka_contigs_plot')
         }
@@ -71,6 +82,7 @@ nextflow_workflow {
         then {
             assert workflow.success
             def html = file(workflow.out.report[0]).text
+            assert html.contains('href="#pharokka" class="nav-l1">ANNOTATION: Pharokka</a>')
             assert html.contains('pharokka_contigs_plot')
             assert !html.contains('checkv_contigs_plot')
         }

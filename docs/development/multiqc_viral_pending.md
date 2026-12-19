@@ -109,3 +109,40 @@ comprobar su existencia antes de repetir esta revisión.
 - Validación de `-resume` en el análisis completo del usuario; se ha probado
   la generación del informe con sus resultados, no el reinicio del análisis.
 - Docker, Conda y Apptainer: únicamente se ha ejecutado Singularity.
+
+## Ajuste de agrupación de secciones (19 de diciembre de 2026)
+
+La primera integración generaba cuatro secciones principales independientes.
+Se corrige para reproducir la organización de módulos como QUAST:
+
+- `ASSEMBLY QC: CheckV`: subsecciones `Quality categories` y `Contigs`.
+- `ANNOTATION: Pharokka`: subsecciones `CDS functions` y `Contigs`.
+
+El conversor incluye `parent_id`, `parent_name` y `parent_description` en cada
+archivo de contenido personalizado. Se conservan los identificadores de los
+cuatro bloques y de sus gráficos, así como las claves de los datos exportados.
+La configuración ordena los módulos principales y sus subsecciones por separado;
+MultiQC 1.19 ordena los módulos y las subsecciones en sentidos distintos.
+
+Las pruebas reales de informe comprueban un único encabezado y enlace principal
+por herramienta, los enlaces subordinados dentro de su menú y la conservación
+de las métricas. Se usa el mecanismo documentado de
+[agrupación de contenido personalizado](https://docs.seqera.io/multiqc/custom_content#grouping-sections-and-subsections),
+comprobado también en el código del contenedor 1.19.
+
+Para revisar el resultado se reutilizan las entradas del informe del usuario en
+`resultados_fagos20250409_pharokka2/multiqc/multiqc_report.html` y se genera una
+copia separada en:
+
+```text
+/home/jfcatala/Proyectos/.bacass-phages-dev/viral-multiqc-grouped-review/results/multiqc/multiqc_report.html
+```
+
+El cambio afecta a la presentación del informe. Se conservan los ensamblajes,
+las tablas originales y los resultados de CheckV y Pharokka. El informe original
+del análisis permanece intacto; para actualizarlo con el pipeline se mantiene la
+instrucción de repetir el comando original con `-resume`.
+
+Validación del ajuste: cuatro pruebas reales de informe y seis pruebas Python
+correctas. En la copia del informe del usuario se comprobó la jerarquía del menú
+y la igualdad completa de `report_saved_raw_data` respecto del informe original.

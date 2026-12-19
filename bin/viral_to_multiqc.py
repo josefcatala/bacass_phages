@@ -20,6 +20,11 @@ FUNCTION_COUNTS = {
     "CARD_AMR_Genes": "CARD hits",
 }
 
+PARENT_SECTIONS = {
+    "checkv": ("ASSEMBLY QC: CheckV", "Viral quality assessment of final assemblies with CheckV."),
+    "pharokka": ("ANNOTATION: Pharokka", "Phage genome annotation of final assemblies with Pharokka."),
+}
+
 
 def read_tsv(path, required):
     with Path(path).open(newline="") as handle:
@@ -58,6 +63,8 @@ def add_contig(data, assembly, contig, metrics):
 
 
 def content(section_id, title, description, data, plot_type="table"):
+    parent_id = section_id.split("_", 1)[0]
+    parent_name, parent_description = PARENT_SECTIONS[parent_id]
     config = {"id": f"{section_id}_plot", "title": title}
     if plot_type == "table":
         config["col1_header"] = "Assembly :: contig"
@@ -65,7 +72,10 @@ def content(section_id, title, description, data, plot_type="table"):
         config.update({"ylab": "Count", "cpswitch": True})
     return {
         "id": section_id,
-        "section_name": title,
+        "parent_id": parent_id,
+        "parent_name": parent_name,
+        "parent_description": parent_description,
+        "section_name": {"checkv_quality": "Quality categories", "pharokka_functions": "CDS functions"}.get(section_id, "Contigs"),
         "description": description,
         "plot_type": plot_type,
         "pconfig": config,
