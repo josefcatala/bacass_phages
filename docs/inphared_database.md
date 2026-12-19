@@ -43,7 +43,7 @@ curl, gzip, sha256sum y Singularity.
 ```bash
 BACASS_REPO=/home/jfcatala/Proyectos/bacass_phages
 INPHARED_RELEASE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$BACASS_REPO/assets/inphared_release.json")
-INPHARED_ROOT="/home/jfcatala/Proyectos/fagos/databases/inphared/$INPHARED_RELEASE"
+INPHARED_ROOT="/home/egbiosca/Databases/inphared/$INPHARED_RELEASE"
 INPHARED_SOURCE="$INPHARED_ROOT/source"
 INPHARED_DB="$INPHARED_ROOT/kmerfinder"
 INPHARED_PROVENANCE="$INPHARED_ROOT/provenance"
