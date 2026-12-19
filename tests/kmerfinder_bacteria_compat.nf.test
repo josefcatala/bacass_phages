@@ -1,0 +1,42 @@
+nextflow_pipeline {
+    name "Default bacterial KmerFinder routing is preserved"
+    script "../main.nf"
+    tag "inphared"
+
+    test("omitting database type retains bacterial reference download routing - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_busco = true
+                skip_checkv = true
+                skip_annotation = true
+                skip_kmerfinder = false
+                // This directory is only staged. Stub search never reads its contents.
+                kmerfinderdb = "$projectDir/tests/fixtures/inphared"
+            }
+        }
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { it.name }
+            assert tasks.any { it.contains('KMERFINDER_SUMMARY_DOWNLOAD:KMERFINDER_KMERFINDER') }
+            assert tasks.any { it.contains('KMERFINDER_FIND_WINNER_REFERENCE') }
+            assert tasks.any { it.contains('NCBI_DATASETS_DOWNLOAD') }
+            assert tasks.any { it.contains('QUAST_BYREFSEQID') }
+            assert !tasks.any { it.contains('READS_KMERFINDER_INPHARED') }
+            assert file("$outputDir/taxonomy/kmerfinder/sample1/sample1_results.txt").exists()
+            assert file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").exists()
+        }
+    }
+}

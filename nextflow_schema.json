@@ -120,7 +120,27 @@
                 },
                 "kmerfinderdb": {
                     "type": "string",
-                    "description": "Path to the KmerFinder bacteria database (e.g. `/path_to/kmerfinder/`, `/path_to/kmerfinder/bacteria/` or `/path_to/kmerfinder/bacteria.tar.gz`). Only taxonomic group `bacteria` is supported. If a directory is provided, the pipeline auto-detects whether it already includes the `bacteria/` level. See installation guidelines: [https://bitbucket.org/genomicepidemiology/kmerfinder_db/src/master/](https://bitbucket.org/genomicepidemiology/kmerfinder_db/src/master/). Example: `--kmerfinderdb 'ftp://ftp.cbs.dtu.dk/public/CGE/databases/KmerFinder/version/latest/bacteria.tar.gz'` (FTP download is ~30GB and can be slow; prefer pre-downloading and passing a local `.tar.gz`). Older version: [https://zenodo.org/records/13447056/files/20190108_kmerfinder_stable_dirs.tar.gz](https://zenodo.org/records/13447056/files/20190108_kmerfinder_stable_dirs.tar.gz)."
+                    "description": "Path to a KmerFinder bacteria database, or to a local INPHARED database prepared with bin/kmerfinder_inphared.py prepare when kmerfinder_db_type=inphared. Bacteria mode retains directory/archive auto-detection; INPHARED mode requires the prepared directory with manifest.json, index, taxonomy and local references."
+                },
+                "kmerfinder_db_type": {
+                    "type": "string",
+                    "enum": ["bacteria", "inphared"],
+                    "default": "bacteria",
+                    "description": "KmerFinder database mode. INPHARED uses a prepared local phage index and local sequence references; no NCBI assembly download is performed."
+                },
+                "kmerfinder_min_template_coverage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.0,
+                    "description": "Minimum KmerFinder template coverage percentage for INPHARED reference selection. Default 0 retains the first ranked hit; this is not a validated species or purity threshold."
+                },
+                "kmerfinder_min_query_coverage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.0,
+                    "description": "Minimum KmerFinder query coverage percentage for INPHARED reference selection. Default 0 retains the first ranked hit; this is not a validated species or purity threshold."
                 },
                 "reference_fasta": {
                     "type": "string",

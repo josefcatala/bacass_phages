@@ -51,7 +51,7 @@ process CUSTOM_MULTIQC {
     fi
 
     ## Create custom summary tables from parsed MultiQC data.
-    multiqc_to_custom_csv.py --assembly_type $params.assembly_type
+    multiqc_to_custom_csv.py --assembly_type $params.assembly_type --kmerfinder_db_type $params.kmerfinder_db_type
 
     ## Replace the sparse built-in General Stats table when custom summary tables are available.
     if compgen -G "summary_*_assembly_metrics_mqc.yaml" > /dev/null; then

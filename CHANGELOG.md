@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional local INPHARED database preparation and KmerFinder mode, preserving
+  sequence accessions, database provenance and local references for QUAST.
+  Reference selection is per sample with configurable coverage thresholds;
+  missing matches retain reference-free QC. Includes synthetic native-tool
+  integration tests; a complete INPHARED release has not yet been evaluated.
 - MultiQC CheckV and Pharokka sections with per-contig tables and per-assembly
   quality/function charts, preserving assembly identity and missing estimates.
   Each tool groups its chart and contig table under one parent section.

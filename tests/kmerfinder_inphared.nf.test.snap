@@ -1,0 +1,14 @@
+{
+    "one database serves several samples and only matched samples receive a local reference": {
+        "content": [
+            [
+                "versions.yml:md5,92e8b017711b49274fd4166ca4d63b10"
+            ]
+        ],
+        "timestamp": "2026-12-19T11:58:42.194226598",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.8"
+        }
+    }
+}

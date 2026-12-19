@@ -150,6 +150,28 @@ The pipeline includes a dedicated step for short and long reads QC as well as co
 
 </details>
 
+With `kmerfinder_db_type: inphared`, the existing KmerFinder reports are retained.
+Additional outputs are:
+
+- `taxonomy/kmerfinder/selected_references/{sample}/{sample}.reference.json`:
+  selected accession, rank, coverages, thresholds and database release, or
+  `no_hits` / `below_coverage_thresholds` when no reference was selected.
+- `taxonomy/kmerfinder/selected_references/{sample}/{sample}.reference.fna`:
+  local reference sequence, only when selected. No GFF is generated.
+- `pipeline_info/kmerfinder_database.json`: preparation manifest and the scope
+  of runtime validation. Startup checks the layout; extraction verifies the
+  reference lookup table and selected FASTA record. Full database checksums
+  can be checked explicitly with `kmerfinder_inphared.py validate --verify-hashes`.
+
+In this mode, the native report's `# Assembly` compatibility field holds a
+**sequence accession**, including its version when present in the input.
+Its `Species` compatibility field contains the reference description, not an
+inferred species. The sample summary in CSV/MultiQC labels accession columns
+as `Best/Second hit reference accession (KmerFinder)`. These ranked hits can
+differ from the selected QUAST reference if coverage thresholds exclude them;
+the reference JSON records the actual selection. Missing TaxID or species in
+the source metadata is recorded as `unknown`.
+
 ## Assembly Output
 
 Trimmed reads are assembled with [Unicycler](https://github.com/rrwick/Unicycler) or [MEGAHIT](https://github.com/voutcn/megahit) in `short` assembly mode. In `hybrid` mode, [Unicycler](https://github.com/rrwick/Unicycler) and [Dragonflye](https://github.com/rpetit3/dragonflye) are available. For long-read assembly, the pipeline supports [Unicycler](https://github.com/rrwick/Unicycler), [Canu](https://github.com/marbl/canu), [Miniasm](https://github.com/lh3/miniasm), [Flye](https://github.com/mikolmogorov/Flye), [Raven](https://github.com/lbcb-sci/raven), [Dragonflye](https://github.com/rpetit3/dragonflye), and [Autocycler](https://github.com/rrwick/Autocycler).

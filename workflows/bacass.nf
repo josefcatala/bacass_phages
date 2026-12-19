@@ -59,6 +59,7 @@ include { LIFTOFF                               } from '../modules/nf-core/lifto
 include { FASTQ_TRIM_FASTP_FASTQC               } from '../subworkflows/nf-core/fastq_trim_fastp_fastqc/main'
 include { QC_NANOPLOT_TOULLIGQC                 } from '../subworkflows/local/qc_nanoplot_toulliqc'
 include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/kmerfinder_summary_download'
+include { READS_KMERFINDER_INPHARED             } from '../subworkflows/local/reads_kmerfinder_inphared'
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
 include { FASTA_CHECKV                         } from '../subworkflows/local/fasta_checkv'
@@ -863,13 +864,20 @@ workflow BACASS {
                 )
         }
         // RUN kmerfinder subworkflow
-        KMERFINDER_SUMMARY_DOWNLOAD (
-            ch_for_kmerfinder,
-            ch_assembly
-        )
-        ch_kmerfinder_multiqc   = KMERFINDER_SUMMARY_DOWNLOAD.out.summary_yaml
-        ch_consensus_byrefseq   = KMERFINDER_SUMMARY_DOWNLOAD.out.consensus_byrefseq
-        ch_versions             = ch_versions.mix(KMERFINDER_SUMMARY_DOWNLOAD.out.versions)
+        if (params.kmerfinder_db_type == 'inphared') {
+            READS_KMERFINDER_INPHARED(ch_for_kmerfinder, ch_assembly, channel.value(file(params.kmerfinderdb, checkIfExists: true)))
+            ch_kmerfinder_multiqc = READS_KMERFINDER_INPHARED.out.summary_yaml
+            ch_consensus_byrefseq = READS_KMERFINDER_INPHARED.out.consensus_byrefseq
+            ch_versions = ch_versions.mix(READS_KMERFINDER_INPHARED.out.versions)
+        } else {
+            KMERFINDER_SUMMARY_DOWNLOAD (
+                ch_for_kmerfinder,
+                ch_assembly
+            )
+            ch_kmerfinder_multiqc   = KMERFINDER_SUMMARY_DOWNLOAD.out.summary_yaml
+            ch_consensus_byrefseq   = KMERFINDER_SUMMARY_DOWNLOAD.out.consensus_byrefseq
+            ch_versions             = ch_versions.mix(KMERFINDER_SUMMARY_DOWNLOAD.out.versions)
+        }
 
         // Set channel to perform by refseq QUAST based on reference genome identified with KMERFINDER.
         ch_consensus_byrefseq

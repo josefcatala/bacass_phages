@@ -1,0 +1,64 @@
+name: kmerfinder_inphared_reference
+description: Select and extract the first acceptable ranked INPHARED reference from a prepared local collection
+keywords:
+  - kmerfinder
+  - inphared
+  - reference
+tools:
+  - python:
+      description: Extract local FASTA records and record reference selection provenance.
+      homepage: https://www.python.org/
+      documentation: https://docs.python.org/3/
+input:
+  - meta:
+      type: map
+      description: Sample metadata, including id and sample.
+  - report:
+      type: file
+      description: Native extended KmerFinder report.
+      pattern: "*_results.txt"
+      ontologies: []
+  - database:
+      type: directory
+      description: Prepared local INPHARED database root.
+  - min_template_coverage:
+      type: float
+      description: Minimum template coverage percentage for reference selection.
+  - min_query_coverage:
+      type: float
+      description: Minimum query coverage percentage for reference selection.
+output:
+  reference:
+    - meta:
+        type: map
+        description: Original sample metadata.
+    - "*.reference.fna":
+        type: file
+        description: Selected local reference, absent when no hit passes the thresholds.
+        pattern: "*.reference.fna"
+        ontologies: []
+    - "*.reference.json":
+        type: file
+        description: Reference selection provenance.
+        pattern: "*.reference.json"
+        ontologies: []
+  status:
+    - meta:
+        type: map
+        description: Original sample metadata.
+    - "*.reference.json":
+        type: file
+        description: Selection status, including no-hit cases.
+        pattern: "*.reference.json"
+        ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: Software versions.
+        pattern: versions.yml
+        ontologies:
+          - edam: http://edamontology.org/format_3750
+authors:
+  - "@josefcatala"
+maintainers:
+  - "@josefcatala"

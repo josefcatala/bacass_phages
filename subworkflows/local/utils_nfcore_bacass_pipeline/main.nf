@@ -222,6 +222,13 @@ def validateInputParameters() {
 
     // Check kmerfinder dependencies
     if (!params.skip_kmerfinder) {
+        if (!(params.kmerfinder_db_type in ['bacteria', 'inphared'])) {
+            error("Unsupported '--kmerfinder_db_type'; choose 'bacteria' or 'inphared'.")
+        }
+        if (params.kmerfinder_db_type == 'inphared' && !params.skip_annotation &&
+            params.annotation_tool == 'liftoff' && params.liftoff_ref_from_kmerfinder) {
+            error('INPHARED references have no GFF in this increment. For Liftoff, supply reference_fasta/reference_gff and disable liftoff_ref_from_kmerfinder.')
+        }
         if (!params.kmerfinderdb ) {
             def error_string = "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n" +
                 "  Kmerfinder database not provided.\n" +

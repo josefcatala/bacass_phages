@@ -38,6 +38,84 @@ shortNlong    ./data/S1_R1.fastq.gz    ./data/S1_R2.fastq.gz    ./data/S1_long_f
 
 An [example samplesheet](../assets/samplesheet.tsv) has been provided with the pipeline.
 
+## KmerFinder with INPHARED phage references
+
+Select `kmerfinder_db_type: inphared` to search processed reads against a prepared
+local INPHARED collection. The inherited default is `bacteria`.
+
+The first full database build is pinned to **14Apr2025**, collection
+`excluding_refseq`, in [the release record](../assets/inphared_release.json).
+The full collection has not yet been downloaded or validated; current tests use
+`synthetic-v1`. Follow the [step-by-step preparation guide](inphared_database.md)
+for downloads, checksums, KmerFinder indexing and QUAST reference FASTAs.
+
+First obtain a FASTA and its matching metadata TSV from the **same named release**
+of [INPHARED](https://github.com/RyanCook94/inphared). Use the matching
+`<release>_genomes_excluding_refseq.fa` and
+`<release>_data_excluding_refseq.tsv` files if you want to omit the RefSeq
+duplicates described by INPHARED. Plain and gzip files are accepted. A Mash
+`.msh` sketch or Pharokka database alone is not a prepared KmerFinder database.
+
+Build the database once outside Nextflow, using the same KmerFinder container
+as the pipeline. Replace all example paths and the release label below. The
+destination must not already exist. Bind the input, output and repository paths
+if your Singularity configuration does not expose them:
+
+```bash
+singularity exec -B /path/to/data -B /path/to/bacass_phages \
+    /path/to/kmerfinder-3.0.2--hdfd78af_0.img \
+    /path/to/bacass_phages/bin/kmerfinder_inphared.py prepare \
+    --fasta /path/to/data/RELEASE_genomes_excluding_refseq.fa \
+    --metadata /path/to/data/RELEASE_data_excluding_refseq.tsv \
+    --release RELEASE \
+    --outdir /path/to/data/inphared-kmerfinder-RELEASE
+
+python3 /path/to/bacass_phages/bin/kmerfinder_inphared.py validate \
+    --database /path/to/data/inphared-kmerfinder-RELEASE --verify-hashes
+```
+
+The builder runs KMA 1.4.3 from the pinned KmerFinder 3.0.2 container, using
+`kma index -k 16 -Sparse ATG`. It creates an index, a compatibility taxonomy
+table, local references and a manifest recording source filenames, checksums,
+record count and indexing parameters. It retains all supplied accessions; it
+does not deduplicate identical sequences or infer missing accession versions.
+
+Enable it in your parameters YAML:
+
+```yaml
+skip_kmerfinder: false
+kmerfinder_db_type: inphared
+kmerfinderdb: /path/to/data/inphared-kmerfinder-RELEASE
+kmerfinder_min_template_coverage: 0.0
+kmerfinder_min_query_coverage: 0.0
+```
+
+Run the local fork, for example `nextflow run /path/to/bacass_phages ...`, rather
+than `nextflow run nf-core/bacass -r 2.7.0`. This integration does not download
+INPHARED or references at runtime. CheckV and Pharokka retain their independent
+database parameters.
+
+Both coverage parameters are percentages from 0 to 100. The first ranked hit
+meeting **both** thresholds is selected independently per sample. With the
+default zero thresholds, this means the first reported hit; this is a ranking
+policy, not a biologically validated acceptance cutoff. All assemblies of a
+sample share its selected reference. Assemblies sharing an accession are grouped
+for QUAST, without a species vote across samples. No match or no acceptable hit
+retains the classification report and reference-free QUAST.
+
+The database contains FASTA references without GFF. Automatic Liftoff references
+from this mode are rejected: provide your own compatible `reference_fasta` and
+`reference_gff` and set `liftoff_ref_from_kmerfinder: false` to use Liftoff.
+When KmerFinder is enabled, QUAST uses the references selected by KmerFinder;
+the supplied reference parameters are used by the independent Liftoff branch.
+
+KmerFinder searches reads, once per sample. A phage-only collection and a ranked
+hit do not establish sample purity, host identity or a confirmed species
+assignment. The initial validation uses synthetic inputs with real tools;
+performance and biological behaviour on a complete release remain to be tested.
+See [outputs](output.md#reads-qc-and-sample-purity) and the
+[implementation record](development/kmerfinder_inphared_integration.md).
+
 ## CheckV viral assembly quality
 
 CheckV is optional in this first fork increment and is skipped by default.

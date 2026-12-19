@@ -61,6 +61,15 @@ Phage annotation is available with `--annotation_tool pharokka` and a compatible
 directories, including GenBank, GFF, CDS FASTAs and logs. See
 [Pharokka usage](docs/usage.md#pharokka-phage-annotation).
 
+KmerFinder can use a locally prepared INPHARED phage database with
+`--kmerfinder_db_type inphared`. This mode selects references per sample from
+the indexed FASTA and compares accepted references with assemblies using QUAST.
+See [preparation and parameters](docs/usage.md#kmerfinder-with-inphared-phage-references).
+The planned full database release is recorded as **14Apr2025**, `excluding_refseq`;
+see the [reproducible database preparation guide](docs/inphared_database.md).
+The initial integration has been tested with synthetic sequences and the real
+pinned tools; evaluation against a complete INPHARED release is still pending.
+
 ### Assembly QC and annotation
 
 In all cases, the assembly is assessed using [QUAST](http://bioinf.spbau.ru/quast) and [BUSCO](https://busco.ezlab.org/). The resulting bacterial assembly is furthermore annotated using [Prokka](https://github.com/tseemann/prokka), [Bakta](https://github.com/oschwengers/bakta) or [DFAST](https://github.com/nigyta/dfast_core).
