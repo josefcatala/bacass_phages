@@ -24,7 +24,7 @@ nextflow_pipeline {
                     // Number of successful tasks
                     // workflow.trace.succeeded().size(), // this is not stable here, because different numbers of clusters can be formed by Autocycler
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
-                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml"),
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] },
                     // All stable path name, with a relative path
                     stable_name,
                     // All files with stable contents

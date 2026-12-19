@@ -66,7 +66,7 @@ include { FASTA_CHECKV                         } from '../subworkflows/local/fas
 include { FASTA_PHAROKKA                       } from '../subworkflows/local/fasta_pharokka'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
+include { softwareVersionsWithCommitToYAML      } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { methodsDescriptionText                } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { detectAssemblyType                    } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { normaliseInputFiles                   } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
@@ -1101,7 +1101,7 @@ workflow BACASS {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+    def ch_collated_versions = softwareVersionsWithCommitToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
             storeDir: "${outdir}/pipeline_info",

@@ -2,6 +2,7 @@
 include { VIRAL_MULTIQC as CHECKV_MULTIQC   } from '../modules/local/viral_multiqc'
 include { VIRAL_MULTIQC as PHAROKKA_MULTIQC } from '../modules/local/viral_multiqc'
 include { CUSTOM_MULTIQC                  } from '../modules/local/custom/multiqc'
+include { workflowVersionWithCommitToYAML } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 
 workflow VIRAL_REPORT {
     take:
@@ -20,7 +21,7 @@ workflow VIRAL_REPORT {
         channel.value('id: nf-core-bacass-summary\nsection_name: nf-core/bacass Workflow Summary\nplot_type: html\ndata: "<p>Viral reporting test</p>"\n')
             .collectFile(name: 'workflow_summary_mqc.yaml'),
         [],
-        channel.value('MultiQC:\n  multiqc: "1.19"\n')
+        channel.value(workflowVersionWithCommitToYAML() + '\nMultiQC:\n  multiqc: "1.19"\n')
             .collectFile(name: 'test_software_mqc_versions.yml'),
         [], [], [], [], [], [], [], [], [], [], [], [], [], [],
         ch_reports

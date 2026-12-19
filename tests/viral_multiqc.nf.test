@@ -27,6 +27,14 @@ nextflow_workflow {
             def html = file(workflow.out.report[0]).text
             def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
             assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            def commitProcess = new ProcessBuilder('git', '-C', projectDir.toString(), 'rev-parse', '--short=7', 'HEAD').start()
+            def commit = commitProcess.inputStream.text.trim()
+            assert commitProcess.waitFor() == 0
+            def versionsStart = html.indexOf('<h2 class="mqc-module-title" id="multiqc_software_versions"')
+            def versionsEnd = html.indexOf('<h2 class="mqc-module-title"', versionsStart + 1)
+            def versionsSection = html.substring(versionsStart, versionsEnd < 0 ? html.length() : versionsEnd)
+            assert versionsSection.contains('nf-core/bacass')
+            assert versionsSection.contains("<td>nf-core/bacass</td><td><samp>2.7.0 - ${commit}</samp></td>")
             ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
                 assert html.contains(id)
             }

@@ -33,7 +33,7 @@ nextflow_pipeline {
             assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
             assert !workflow.trace.succeeded().any { it.name.contains(':PROKKA') }
             assert file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").text.contains('checkv: 1.0.3')
-            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml")).match()
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] }).match()
         }
     }
 

@@ -384,6 +384,12 @@ Skipped tools do not create report sections.
 
 `Software Versions` is the penultimate section, immediately before
 `nf-core/bacass Workflow Summary`, including when viral tools are enabled.
+Its `nf-core/bacass` entry shows the pipeline version and seven-character Git
+commit, for example `2.7.0 - 654bf36`. The version and commit are also saved in
+`pipeline_info/nf_core_bacass_software_mqc_versions.yml`. Local checkouts use
+their Git HEAD when Nextflow does not supply a commit. If neither source is
+available, the entry explicitly says `commit unavailable`. The commit identifies
+the committed revision; local uncommitted changes are not represented by that ID.
 
 Each tool has one main section in the report and navigation menu:
 `ASSEMBLY QC: CheckV` contains `Quality categories` and `Contigs`;
