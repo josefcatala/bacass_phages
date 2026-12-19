@@ -13,7 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence accessions, database provenance and local references for QUAST.
   Reference selection is per sample with configurable coverage thresholds;
   missing matches retain reference-free QC. Includes synthetic native-tool
-  integration tests; a complete INPHARED release has not yet been evaluated.
+  integration tests.
+- Resumable NCBI acquisition for an explicit INPHARED selection, freezing sequence
+  versions and verifying lengths and checksums. The 2026-12-19 snapshot recovered
+  all 32,432 selected INPHARED2 accessions; KMA/KmerFinder, QUAST and a standalone
+  MASH sketch were technically validated. Original metadata and 25 length
+  differences are preserved; identity with official release sequences is unverified.
 - MultiQC CheckV and Pharokka sections with per-contig tables and per-assembly
   quality/function charts, preserving assembly identity and missing estimates.
   Each tool groups its chart and contig table under one parent section.

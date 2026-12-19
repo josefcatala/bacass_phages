@@ -14,9 +14,11 @@ FIXTURES = PROJECT / "tests/fixtures/inphared"
 HELPER = runpy.run_path(str(PROJECT / "bin/kmerfinder_inphared.py"))
 
 
-def build_db(root, fasta=None, metadata=None):
+def build_db(root, fasta=None, metadata=None, **options):
     args = argparse.Namespace(fasta=fasta or FIXTURES / "genomes.fna", metadata=metadata or FIXTURES / "metadata.tsv",
                               release="synthetic-v1", outdir=root / "database", kma="kma")
+    for key, value in options.items():
+        setattr(args, key, value)
 
     def fake_kma(command, **kwargs):
         # Unit tests exercise file integrity and selection; native index/search
@@ -44,6 +46,32 @@ def select(root, database, rows, template=0, query=0):
 
 
 class InpharedDatabaseTest(unittest.TestCase):
+    def test_inphared2_metadata_and_ncbi_sequences_have_explicit_provenance(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            provenance = root / "acquisition.json"
+            provenance.write_text(json.dumps({"scope": "synthetic pilot", "official_release_sequence_identity": "unverified"}))
+            db = build_db(root, source="inphared2", sequence_source="ncbi", source_manifest=provenance)
+            manifest = HELPER["validate"](db, verify_hashes=True)
+            self.assertEqual(manifest["source"], "https://github.com/amillard/INPHARED2")
+            self.assertEqual(manifest["source_database"], "inphared2")
+            self.assertEqual(manifest["sequence_source"], "ncbi")
+            self.assertEqual(manifest["source_manifest"]["sha256"], HELPER["sha256"](provenance))
+            self.assertEqual(manifest["source_manifest"]["data"]["official_release_sequence_identity"], "unverified")
+
+    def test_ncbi_snapshot_taxids_are_used_without_relabeling_source_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            metadata = root / "ncbi_metadata.tsv"
+            lines = (FIXTURES / "metadata.tsv").read_text().splitlines()
+            metadata.write_text(lines[0] + "\tNCBI_TaxID\n" + "\n".join(line + "\t123" for line in lines[1:]) + "\n")
+            db = build_db(root, metadata=metadata)
+            with (db / "references.tsv").open() as handle:
+                rows = list(csv.DictReader(handle, delimiter="\t"))
+            with metadata.open() as handle:
+                expected = {r["Accession"]: r["NCBI_TaxID"] for r in csv.DictReader(handle, delimiter="\t")}
+            self.assertEqual({r["accession"]: r["taxid"] for r in rows}, expected)
+
     def test_accessions_and_local_sequences_are_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -107,10 +107,55 @@ incluyendo esas regresiones y la ruta bacteriana predeterminada con stubs.
 Estas pruebas demuestran formatos y conexiones; no constituyen una validación
 biológica ni una medición de memoria, tiempo o precisión sobre la base completa.
 
+## Instantánea INPHARED2/NCBI del 19 de diciembre de 2026
+
+Se revisaron los descargadores oficiales de `amillard/INPHARED2`, fijando el
+commit `09ed8d86dd36485289ebd6ab45492534faae4f5f`. El descargador original omite
+accesiones si su directorio ya existe, incluso vacío, y puede finalizar con
+archivos ausentes; su `--dry-run` no escribe el informe TSV. El descargador
+genérico permite seleccionar FNA, pero sigue dependiendo del endpoint de CLIMB.
+Ambos endpoints HTTPS comprobados agotaban el tiempo de conexión desde este equipo.
+
+Se archivó una exportación completa de PhageBank: 38.053 filas y 25 campos.
+La exclusión de accesiones `NC_`, siguiendo el código oficial, produjo 32.432
+filas. Su identidad con el TSV fechado de S3 sigue sin verificarse. Tras
+autorización explícita, `bin/inphared_ncbi_snapshot.py` recuperó todas las
+secuencias desde NCBI como una instantánea nueva, sin sustituir el registro
+histórico de `14Apr2025` ni modificar las bases anteriores.
+
+El descargador resuelve versiones y longitudes con ESummary, conserva respuestas
+de EFetch, verifica secuencias y hashes, aplica reintentos y un límite global de
+2,5 peticiones/s, y reanuda por lotes bajo bloqueo exclusivo. Las versiones ya
+resueltas quedan fijadas. No publica un manifiesto final si falta algún lote.
+La correspondencia original/versionada y 25 discrepancias de longitud se
+conservan junto con los metadatos originales. No se recalculan sus anotaciones.
+
+Instalación: `/home/egbiosca/Databases/inphared/ncbi-2026-12-19_inphared2-29Nov2026_excluding-refseq`.
+Etiqueta: `INPHARED2-29Nov2026-excluding_refseq-NCBI-2026-12-19`.
+Las 32.432 claves del índice KMA y del sketch MASH coinciden exactamente con las
+accesiones versionadas de la instantánea. KmerFinder recuperó `AB008550.1` con
+100 % de ambas coberturas; su FASTA seleccionado produjo en QUAST 100 % de
+fracción genómica y cero sustituciones/indels; MASH devolvió distancia cero.
+Esta búsqueda de un genoma incluido prueba compatibilidad técnica de la base
+completa, no rendimiento de identificación de muestras nuevas.
+
+El helper conserva el proveedor real y el contexto de adquisición en el
+manifiesto preparado; admite `NCBI_TaxID` sin reemplazar los campos originales.
+El formato de base y el selector `kmerfinder_db_type: inphared` siguen siendo
+compatibles. MASH dispone de un sketch independiente; no se ha añadido una ruta
+MASH al pipeline ni se ha sustituido la base de Pharokka.
+
+Validación de este incremento: **26 pruebas Python y cuatro pruebas nativas
+nf-test/Singularity** correctas. Código, respuestas, versiones, imágenes, comandos
+y hashes están archivados fuera de Git. La [guía](../inphared_database.md) explica
+adquisición, reanudación, reconstrucción y uso. El registro reproducible está en
+[assets/inphared2_release.json](../../assets/inphared2_release.json).
+
 ## Pendiente de evaluar con datos reales
 
-- Preparar una edición fijada de INPHARED, con FASTA/TSV concordantes; registrar
-  consumo de memoria, espacio y tiempo de indexación y búsqueda.
+- Recuperar los FASTA oficiales fechados de INPHARED2 cuando estén accesibles
+  y comparar su identidad con esta instantánea independiente. Medir de forma
+  sistemática memoria, espacio, tiempo de búsqueda y precisión.
 - Probar fagos presentes, parientes distantes, mezclas y ADN del hospedador;
   evaluar ambigüedad y umbrales antes de interpretar una referencia como apropiada.
 - Comprobar la ejecución real completa con lecturas largas, `hybrid`, modo `auto`

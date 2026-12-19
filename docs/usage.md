@@ -43,14 +43,18 @@ An [example samplesheet](../assets/samplesheet.tsv) has been provided with the p
 Select `kmerfinder_db_type: inphared` to search processed reads against a prepared
 local INPHARED collection. The inherited default is `bacteria`.
 
-The first full database build is pinned to **14Apr2025**, collection
-`excluding_refseq`, in [the release record](../assets/inphared_release.json).
-The full collection has not yet been downloaded or validated; current tests use
-`synthetic-v1`. Follow the [step-by-step preparation guide](inphared_database.md)
-for downloads, checksums, KmerFinder indexing and QUAST reference FASTAs.
+The installed collection combines INPHARED2 **29Nov2026** metadata exported from
+PhageBank with a new NCBI sequence snapshot started on **2026-12-19**. All 32,432
+selected accessions were recovered with frozen versions and checksums; KmerFinder,
+local reference extraction, QUAST and MASH were technically validated against the
+complete collection. Its identity with the official INPHARED2 sequence release
+is unverified. See [the provenance record](../assets/inphared2_release.json) and
+[the preparation guide](inphared_database.md) for the actual paths, acquisition,
+resumption, index construction and limitations. The earlier **14Apr2025** plan
+remains in [its historical record](../assets/inphared_release.json).
 
-First obtain a FASTA and its matching metadata TSV from the **same named release**
-of [INPHARED](https://github.com/RyanCook94/inphared). Use the matching
+For original [INPHARED](https://github.com/RyanCook94/inphared) downloads, obtain
+a FASTA and matching metadata TSV from the **same named release**. Use the matching
 `<release>_genomes_excluding_refseq.fa` and
 `<release>_data_excluding_refseq.tsv` files if you want to omit the RefSeq
 duplicates described by INPHARED. Plain and gzip files are accepted. A Mash
@@ -111,8 +115,9 @@ the supplied reference parameters are used by the independent Liftoff branch.
 
 KmerFinder searches reads, once per sample. A phage-only collection and a ranked
 hit do not establish sample purity, host identity or a confirmed species
-assignment. The initial validation uses synthetic inputs with real tools;
-performance and biological behaviour on a complete release remain to be tested.
+assignment. Validation includes synthetic inputs and a technical self-comparison
+against the complete NCBI snapshot; biological behaviour on new samples and
+systematic performance evaluation remain to be tested.
 See [outputs](output.md#reads-qc-and-sample-purity) and the
 [implementation record](development/kmerfinder_inphared_integration.md).
 

@@ -163,6 +163,12 @@ Additional outputs are:
   reference lookup table and selected FASTA record. Full database checksums
   can be checked explicitly with `kmerfinder_inphared.py validate --verify-hashes`.
 
+For a prepared INPHARED2/NCBI snapshot, the database manifest identifies the
+metadata collection and actual sequence provider separately. Its embedded source
+manifest preserves acquisition hashes and the PhageBank provenance. Curated
+metadata describe the original collection and are not recalculated for NCBI
+sequence updates; the acquisition manifest records length differences.
+
 In this mode, the native report's `# Assembly` compatibility field holds a
 **sequence accession**, including its version when present in the input.
 Its `Species` compatibility field contains the reference description, not an

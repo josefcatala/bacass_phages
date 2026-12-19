@@ -96,7 +96,7 @@ def prepare(args):
                     raise ValueError(f"Empty or invalid nucleotide sequence: {accession}")
                 row = metadata[accession]
                 name = clean(row["Description"], accession)
-                taxid = clean(row.get("TaxID") or row.get("Taxid") or row.get("TAXID"))
+                taxid = clean(row.get("TaxID") or row.get("Taxid") or row.get("TAXID") or row.get("NCBI_TaxID"))
                 species = clean(row.get("Species"))
                 classification = clean(row.get("Classification"), "Viruses")
                 # This compatibility column is a label, not a species assignment.
@@ -121,8 +121,13 @@ def prepare(args):
         for name in REQUIRED_FILES:
             if not (work / name).is_file() or (work / name).stat().st_size == 0:
                 raise ValueError(f"Preparation did not produce required file: {name}")
+        source = getattr(args, "source", "inphared")
+        source_urls = {"inphared": "https://github.com/RyanCook94/inphared",
+                       "inphared2": "https://github.com/amillard/INPHARED2"}
         manifest = {
-            "format": FORMAT, "source": "https://github.com/RyanCook94/inphared",
+            "format": FORMAT, "source": source_urls[source],
+            "source_database": source,
+            "sequence_source": getattr(args, "sequence_source", None) or source,
             "release": args.release, "release_identification": "user-supplied label",
             "records": len(records), "extra_metadata_records": len(metadata) - len(records),
             "deduplication": "accessions retained; choose matching excluding_refseq inputs to omit RefSeq duplicates",
@@ -133,6 +138,12 @@ def prepare(args):
                             "metadata": {"name": args.metadata.name, "sha256": sha256(args.metadata)}},
             "sha256": {name: sha256(work / name) for name in REQUIRED_FILES},
         }
+        provenance = getattr(args, "source_manifest", None)
+        if provenance:
+            details = json.loads(provenance.read_text())
+            if not isinstance(details, dict):
+                raise ValueError("Source manifest must contain a JSON object")
+            manifest["source_manifest"] = {"name": provenance.name, "sha256": sha256(provenance), "data": details}
         (work / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         work.rename(args.outdir)
 
@@ -212,6 +223,12 @@ def main():
     prep.add_argument("--release", required=True)
     prep.add_argument("--outdir", type=Path, required=True)
     prep.add_argument("--kma", default="kma")
+    prep.add_argument("--source", choices=["inphared", "inphared2"], default="inphared",
+                      help="Metadata collection; does not change the prepared database format")
+    prep.add_argument("--sequence-source", choices=["inphared", "inphared2", "ncbi"],
+                      help="Actual sequence provider; defaults to --source")
+    prep.add_argument("--source-manifest", type=Path,
+                      help="JSON acquisition provenance to embed with its checksum")
     check = commands.add_parser("validate")
     check.add_argument("--database", type=Path, required=True)
     check.add_argument("--verify-hashes", action="store_true")
