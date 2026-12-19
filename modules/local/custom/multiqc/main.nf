@@ -27,6 +27,7 @@ process CUSTOM_MULTIQC {
     path ('prokka/*')
     path ('bakta/*')
     path ('extra/*')
+    path ('viral/*')
 
     output:
     path "*multiqc_report.html"         , emit: report

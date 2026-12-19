@@ -70,17 +70,17 @@ for a future upstream improvement; no upstream issue or PR was opened.
 
 ## File inventory
 
-| Paths | Purpose |
-| --- | --- |
-| `modules/nf-core/pharokka/`, `modules.json` | Pinned official modules, registered patches and associated tests |
-| `subworkflows/local/fasta_pharokka/` | Composition, database checks/provenance and local tests |
-| `workflows/bacass.nf` | Optional Pharokka branch on final assemblies |
-| `nextflow.config`, `nextflow_schema.json` | Annotation enum and `pharokka_db`, `pharokka_db_download`, `pharokka_args` |
-| `subworkflows/local/utils_nfcore_bacass_pipeline/main.nf` | Validate enabled annotation database choices |
-| `conf/modules.config` | Extra arguments and directory/database publication |
-| `tests/pharokka_pipeline.nf.test`, its new snapshot, `tests/fixtures/pharokka/` | Pipeline tests and synthetic database fixture |
-| `README.md`, `docs/usage.md`, `docs/output.md`, `CITATIONS.md`, `CHANGELOG.md` | User instructions, interpretation, provenance and citation |
-| `ro-crate-metadata.json` | README description synchronization when lint runs |
+| Paths                                                                           | Purpose                                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `modules/nf-core/pharokka/`, `modules.json`                                     | Pinned official modules, registered patches and associated tests           |
+| `subworkflows/local/fasta_pharokka/`                                            | Composition, database checks/provenance and local tests                    |
+| `workflows/bacass.nf`                                                           | Optional Pharokka branch on final assemblies                               |
+| `nextflow.config`, `nextflow_schema.json`                                       | Annotation enum and `pharokka_db`, `pharokka_db_download`, `pharokka_args` |
+| `subworkflows/local/utils_nfcore_bacass_pipeline/main.nf`                       | Validate enabled annotation database choices                               |
+| `conf/modules.config`                                                           | Extra arguments and directory/database publication                         |
+| `tests/pharokka_pipeline.nf.test`, its new snapshot, `tests/fixtures/pharokka/` | Pipeline tests and synthetic database fixture                              |
+| `README.md`, `docs/usage.md`, `docs/output.md`, `CITATIONS.md`, `CHANGELOG.md`  | User instructions, interpretation, provenance and citation                 |
+| `ro-crate-metadata.json`                                                        | README description synchronization when lint runs                          |
 
 ## Validation and reproducibility
 
@@ -149,6 +149,9 @@ The module-test configuration is retained there as
 `pharokka-modules.nf-test.config`.
 
 ## Limits and next steps
+
+The subsequent CheckV/Pharokka MultiQC integration is documented in
+[multiqc_viral_pending.md](multiqc_viral_pending.md).
 
 No real annotation, full database download or biological benchmark has been run.
 Real phage inputs, gene calls, optional absent hits, production database integrity,

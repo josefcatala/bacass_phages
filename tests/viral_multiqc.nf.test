@@ -1,0 +1,97 @@
+nextflow_workflow {
+    name "Real viral reporting in MultiQC"
+    script "../tests/viral_multiqc.nf"
+    workflow "VIRAL_REPORT"
+    tag "viral_multiqc"
+
+    test("both tools merge multiple assemblies without merging identical contig IDs") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-unicycler-medaka'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')],
+                    [[id:'sample2-flye-medaka'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')]
+                )
+                input[1] = Channel.of(
+                    [[id:'sample1-unicycler-medaka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]],
+                    [[id:'sample2-flye-medaka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert file(workflow.out.versions[0]).name == 'versions.yml'
+            assert snapshot(workflow.out.versions).match()
+            def html = file(workflow.out.report[0]).text
+            ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
+                assert html.contains(id)
+            }
+            assert html.indexOf('href="#checkv_quality"') < html.indexOf('href="#checkv_contigs"')
+            assert html.indexOf('href="#checkv_contigs"') < html.indexOf('href="#pharokka_functions"')
+            assert html.indexOf('href="#pharokka_functions"') < html.indexOf('href="#pharokka_contigs"')
+            def data = new groovy.json.JsonSlurper().parseText(file("${workflow.out.data[0]}/multiqc_data.json").text)
+            assert data.report_saved_raw_data.multiqc_checkv_contigs_plot.size() == 4
+            assert data.report_saved_raw_data.multiqc_pharokka_contigs_plot.size() == 4
+            assert data.report_saved_raw_data.multiqc_checkv_contigs_plot['sample1-unicycler-medaka :: 1']['Completeness (%)'] == 100
+            assert !data.report_saved_raw_data.multiqc_checkv_contigs_plot['sample2-flye-medaka :: 2'].containsKey('Completeness (%)')
+            assert data.report_saved_raw_data.multiqc_pharokka_contigs_plot['sample2-flye-medaka :: 1']['GC (%)'] == 63
+        }
+    }
+
+    test("CheckV alone produces its report without a Pharokka section") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'sample-checkv'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')])
+                input[1] = Channel.empty()
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            assert html.contains('checkv_contigs_plot')
+            assert !html.contains('pharokka_contigs_plot')
+        }
+    }
+
+    test("Pharokka alone produces its report without a CheckV section") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of([[id:'sample-pharokka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            assert html.contains('pharokka_contigs_plot')
+            assert !html.contains('checkv_contigs_plot')
+        }
+    }
+
+    test("omitting both tools keeps the workflow report and creates no viral sections") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.empty()
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            assert html.contains('viral_test_summary')
+            assert !html.contains('checkv_contigs_plot')
+            assert !html.contains('pharokka_contigs_plot')
+        }
+    }
+}

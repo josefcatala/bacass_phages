@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MultiQC CheckV and Pharokka sections with per-contig tables and per-assembly
+  quality/function charts, preserving assembly identity and missing estimates.
 - Optional Pharokka 1.9.1 annotation with explicit database 1.8.0 provisioning,
   complete annotation directory publication and registered nf-core module patches.
 - Tests for Pharokka database validation, assembly identity and independence from CheckV.

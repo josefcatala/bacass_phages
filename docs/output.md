@@ -251,7 +251,9 @@ Estimates apply per contig. Do not sum completeness across contigs without a
 validated biological justification. An unavailable estimate is not proof of an
 incomplete genome, and terminal repeats do not establish physical circularity.
 CheckV complements QUAST and does not establish assembly correctness, purity or
-taxonomic identity on its own. Its tables are not yet integrated into MultiQC.
+taxonomic identity on its own. MultiQC includes a per-contig results table and
+a chart counting quality categories per final assembly. Missing estimates remain
+blank; completeness is not averaged or summed across contigs.
 
 ## Pharokka phage annotation
 
@@ -276,8 +278,10 @@ FASTA remains a separate derived product. No automatic reorientation is enabled.
 
 `pipeline_info/pharokka_database.json` records database provenance; software
 versions remain in the common pipeline version report. Databases prepared through
-explicit download are published in `databases/pharokka/`. Pharokka outputs are
-not yet incorporated into custom MultiQC tables.
+explicit download are published in `databases/pharokka/`. MultiQC includes a
+per-contig table of length, GC percentage, coding density, CDS, unknown functions,
+RNAs, CRISPRs and CARD/VFDB hit counts, plus a CDS functional-category chart per
+assembly. CARD/VFDB hits are annotation evidence, not phenotypic confirmation.
 
 ## Assembly QC with QUAST and BUSCO
 
@@ -348,12 +352,30 @@ See [LIFTOFF's documentation](https://github.com/agshumate/Liftoff#output) for a
 
 [MultiQC](http://multiqc.info) generates a single HTML report summarising pipeline QC results for all samples. Further statistics are available in the report data directory, and software versions are included for traceability. For more information about MultiQC reports, see <http://multiqc.info>.
 
+When enabled, CheckV and Pharokka appear as assembly QC and annotation sections,
+alongside the inherited BUSCO and Prokka sections. The viral sections use
+[MultiQC custom content](https://docs.seqera.io/multiqc/custom_content), compatible
+with the pipeline's pinned MultiQC 1.19. Each table row identifies its assembly
+(including assembler/polishing suffixes) and contig, so contig names reused across
+samples remain separate. Only small summary tables are staged for viral reporting.
+Skipped tools do not create report sections.
+
+To update an existing run, repeat its original command against this local fork
+with the same inputs, YAML/config files, work directory and output directory,
+adding `-resume`. Nextflow can reuse successful unchanged tasks and run the new
+report converters and updated MultiQC task. Keep the original database settings
+and software versions to preserve cache reuse. Files that have been deleted from
+the work directory may require the corresponding tasks to run again.
+
 <details markdown="1">
 <summary>Output files</summary>
 
 - `multiqc/`
   - `multiqc_report.html`: a standalone HTML file that can be viewed in your web browser.
   - `multiqc_data/`: directory containing parsed statistics from the different tools used in the pipeline.
+    The viral sections export `multiqc_checkv_contigs_plot.yaml`,
+    `multiqc_checkv_quality_plot.yaml`, `multiqc_pharokka_contigs_plot.yaml` and
+    `multiqc_pharokka_functions_plot.yaml` when those tools produce results.
   - `multiqc_plots/`: directory containing static images from the report in various formats.
   - `summary_assembly_metrics_mqc.csv`: custom table containing most relevant assembly QC metrics.
 

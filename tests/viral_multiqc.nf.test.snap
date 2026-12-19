@@ -1,0 +1,14 @@
+{
+    "both tools merge multiple assemblies without merging identical contig IDs": {
+        "content": [
+            [
+                "versions.yml:md5,730743c121b5b8f73371a0505fa6b0d1"
+            ]
+        ],
+        "timestamp": "2026-12-19T10:06:14.968582178",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.8"
+        }
+    }
+}

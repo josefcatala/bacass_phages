@@ -1,0 +1,19 @@
+Description	Count	contig
+CDS	82	1
+head and packaging	10	1
+tail	19	1
+unknown function	53	1
+tRNAs	0	1
+CRISPRs	0	1
+tmRNAs	0	1
+VFDB_Virulence_Factors	0	1
+CARD_AMR_Genes	0	1
+CDS	10	2
+head and packaging	2	2
+tail	3	2
+unknown function	5	2
+tRNAs	1	2
+CRISPRs	0	2
+tmRNAs	0	2
+VFDB_Virulence_Factors	1	2
+CARD_AMR_Genes	0	2

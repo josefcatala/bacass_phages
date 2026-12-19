@@ -14,6 +14,8 @@ include { MEDAKA                    } from '../modules/nf-core/medaka'
 include { KRAKEN2_DB_PREPARATION    } from '../modules/local/kraken2/db_preparation'
 include { DFAST                     } from '../modules/local/dfast'
 include { CUSTOM_MULTIQC            } from '../modules/local/custom/multiqc'
+include { VIRAL_MULTIQC as CHECKV_MULTIQC   } from '../modules/local/viral_multiqc'
+include { VIRAL_MULTIQC as PHAROKKA_MULTIQC } from '../modules/local/viral_multiqc'
 
 //
 // MODULE: Installed directly from nf-core/modules
@@ -948,6 +950,7 @@ workflow BACASS {
     //
     // SUBWORKFLOW: CheckV, independent viral assembly quality assessment
     //
+    ch_checkv_multiqc = channel.empty()
     if (!params.skip_checkv) {
         FASTA_CHECKV (
             ch_assembly,
@@ -955,6 +958,8 @@ workflow BACASS {
             params.checkv_db_download,
             params.checkv_db_version
         )
+        CHECKV_MULTIQC(FASTA_CHECKV.out.quality_summary, 'checkv')
+        ch_checkv_multiqc = CHECKV_MULTIQC.out.multiqc.map { _meta, reports -> reports }
     }
 
     //
@@ -977,12 +982,19 @@ workflow BACASS {
     //
     // SUBWORKFLOW: Pharokka, phage annotation independent of CheckV
     //
+    ch_pharokka_multiqc = channel.empty()
     if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
         FASTA_PHAROKKA (
             ch_assembly,
             params.pharokka_db,
             params.pharokka_db_download
         )
+        PHAROKKA_MULTIQC(
+            FASTA_PHAROKKA.out.genome_stats.join(FASTA_PHAROKKA.out.cds_functions)
+                .map { meta, stats, functions -> [meta, [stats, functions]] },
+            'pharokka'
+        )
+        ch_pharokka_multiqc = PHAROKKA_MULTIQC.out.multiqc.map { _meta, reports -> reports }
     }
 
     //
@@ -1121,6 +1133,7 @@ workflow BACASS {
         ch_prokka_txt_multiqc.collect().ifEmpty([]),
         ch_bakta_txt_multiqc.collect().ifEmpty([]),
         ch_kmerfinder_multiqc.collectFile(name: 'multiqc_kmerfinder.yaml').ifEmpty([]),
+        ch_checkv_multiqc.mix(ch_pharokka_multiqc).collect().ifEmpty([]),
     )
     ch_multiqc_report = CUSTOM_MULTIQC.out.report.toList()
 
