@@ -17,9 +17,12 @@ workflow VIRAL_REPORT {
     CUSTOM_MULTIQC(
         file("$projectDir/assets/multiqc_config.yml"),
         [], [],
-        channel.value('id: viral_test_summary\nsection_name: Test workflow\nplot_type: html\ndata: "<p>Viral reporting test</p>"\n')
+        channel.value('id: nf-core-bacass-summary\nsection_name: nf-core/bacass Workflow Summary\nplot_type: html\ndata: "<p>Viral reporting test</p>"\n')
             .collectFile(name: 'workflow_summary_mqc.yaml'),
-        [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [],
+        [],
+        channel.value('MultiQC:\n  multiqc: "1.19"\n')
+            .collectFile(name: 'test_software_mqc_versions.yml'),
+        [], [], [], [], [], [], [], [], [], [], [], [], [], [],
         ch_reports
     )
 

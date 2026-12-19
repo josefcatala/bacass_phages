@@ -146,3 +146,17 @@ instrucción de repetir el comando original con `-resume`.
 Validación del ajuste: cuatro pruebas reales de informe y seis pruebas Python
 correctas. En la copia del informe del usuario se comprobó la jerarquía del menú
 y la igualdad completa de `report_saved_raw_data` respecto del informe original.
+
+## Orden final de Software Versions
+
+Se corrige la clave de `report_section_order` de `software_versions` a
+`multiqc_software_versions`, que es el identificador real del módulo nativo de
+MultiQC 1.19. La clave anterior no se aplicaba y la sección podía aparecer antes
+de CheckV y Pharokka. Se conserva el orden numérico para colocarla como penúltima
+sección, inmediatamente antes de `nf-core-bacass-summary`.
+
+El workflow de prueba incluye ahora un archivo de versiones en el formato nativo
+y un resumen con el identificador del pipeline. Las cuatro variantes del informe
+(ambos módulos, cada uno por separado y ambos omitidos) comprueban que los dos
+últimos encabezados principales son `multiqc_software_versions` y
+`nf-core-bacass-summary`. Las métricas y los gráficos no cambian.

@@ -25,6 +25,8 @@ nextflow_workflow {
             assert file(workflow.out.versions[0]).name == 'versions.yml'
             assert snapshot(workflow.out.versions).match()
             def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
             ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
                 assert html.contains(id)
             }
@@ -63,6 +65,8 @@ nextflow_workflow {
         then {
             assert workflow.success
             def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
             assert html.contains('href="#checkv" class="nav-l1">ASSEMBLY QC: CheckV</a>')
             assert html.contains('checkv_contigs_plot')
             assert !html.contains('pharokka_contigs_plot')
@@ -82,6 +86,8 @@ nextflow_workflow {
         then {
             assert workflow.success
             def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
             assert html.contains('href="#pharokka" class="nav-l1">ANNOTATION: Pharokka</a>')
             assert html.contains('pharokka_contigs_plot')
             assert !html.contains('checkv_contigs_plot')
@@ -101,7 +107,9 @@ nextflow_workflow {
         then {
             assert workflow.success
             def html = file(workflow.out.report[0]).text
-            assert html.contains('viral_test_summary')
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            assert html.contains('nf-core-bacass-summary')
             assert !html.contains('checkv_contigs_plot')
             assert !html.contains('pharokka_contigs_plot')
         }

@@ -100,7 +100,7 @@ report_section_order:
     order: 20
   nf-core-bacass-methods-description:
     order: -1000
-  software_versions:
+  multiqc_software_versions:
     order: -1001
   nf-core-bacass-summary:
     order: -1002

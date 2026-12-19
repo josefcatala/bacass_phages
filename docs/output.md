@@ -360,6 +360,9 @@ with the pipeline's pinned MultiQC 1.19. Each table row identifies its assembly
 samples remain separate. Only small summary tables are staged for viral reporting.
 Skipped tools do not create report sections.
 
+`Software Versions` is the penultimate section, immediately before
+`nf-core/bacass Workflow Summary`, including when viral tools are enabled.
+
 Each tool has one main section in the report and navigation menu:
 `ASSEMBLY QC: CheckV` contains `Quality categories` and `Contigs`;
 `ANNOTATION: Pharokka` contains `CDS functions` and `Contigs`.
