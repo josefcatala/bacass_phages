@@ -86,9 +86,23 @@ report_section_order:
     order: 1000
   assembly_comparison_metrics:
     order: 999
+  checkv:
+    order: -10
+  pharokka:
+    order: -20
+  checkv_quality:
+    order: 10
+  checkv_contigs:
+    order: 20
+  pharokka_functions:
+    order: 10
+  pharokka_contigs:
+    order: 20
   nf-core-bacass-methods-description:
     order: -1000
   software_versions:
+    order: -1001
+  multiqc_software_versions:
     order: -1001
   nf-core-bacass-summary:
     order: -1002

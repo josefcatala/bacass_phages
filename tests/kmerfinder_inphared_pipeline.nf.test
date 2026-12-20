@@ -1,0 +1,83 @@
+nextflow_pipeline {
+    name "INPHARED main pipeline routing and validation"
+    script "../main.nf"
+    tag "inphared"
+
+    test("INPHARED uses local references in the main pipeline - stub") {
+        options "-stub-run"
+        setup {
+            def database = new File("$outputDir/database")
+            database.mkdirs()
+            // Deliberately non-biological layout: only routing is tested here.
+            ['phages.ATG.comp.b', 'phages.ATG.length.b', 'phages.ATG.name', 'phages.ATG.seq.b',
+             'phages.tax', 'references.fna', 'references.tsv'].each { name ->
+                new File(database, name).text = 'synthetic structural stub\n'
+            }
+            new File(database, 'manifest.json').text = '{"format":"bacass-inphared-kmerfinder-v1","release":"synthetic-stub"}'
+            new File("$outputDir/input.tsv").text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_busco = true
+                skip_checkv = true
+                skip_annotation = true
+                skip_kmerfinder = false
+                kmerfinder_db_type = 'inphared'
+                kmerfinderdb = "$outputDir/database"
+            }
+        }
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { it.name }
+            assert tasks.any { it.contains('READS_KMERFINDER_INPHARED:KMERFINDER_KMERFINDER') }
+            assert tasks.any { it.contains('KMERFINDER_INPHARED_REFERENCE') }
+            assert tasks.any { it.contains('QUAST_BYREFSEQID') }
+            assert !tasks.any { it.contains('NCBI_DATASETS') || it.contains('KMERFINDER_FIND_WINNER_REFERENCE') }
+            assert file("$outputDir/taxonomy/kmerfinder/selected_references/sample1/sample1.reference.json").exists()
+            assert file("$outputDir/pipeline_info/kmerfinder_database.json").text.contains('synthetic-stub')
+            assert file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").exists()
+        }
+    }
+
+    test("INPHARED requires an explicitly supplied database") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_kraken2 = true
+                skip_kmerfinder = false
+                kmerfinderdb = null
+                kmerfinder_db_type = 'inphared'
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains('Kmerfinder database not provided')
+        }
+    }
+
+    test("INPHARED rejects automatic Liftoff references without GFF") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_kraken2 = true
+                skip_kmerfinder = false
+                kmerfinder_db_type = 'inphared'
+                kmerfinderdb = "$projectDir/tests/fixtures/inphared"
+                annotation_tool = 'liftoff'
+                skip_annotation = false
+                liftoff_ref_from_kmerfinder = true
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains('INPHARED references have no GFF')
+        }
+    }
+}

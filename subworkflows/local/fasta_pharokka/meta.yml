@@ -1,0 +1,50 @@
+name: FASTA_PHAROKKA
+description: Annotate final phage assemblies with Pharokka using a reusable, explicitly selected database
+keywords:
+  - pharokka
+  - phage
+  - annotation
+  - database
+components:
+  - pharokka/pharokka
+  - pharokka/installdatabases
+  - gunzip
+input:
+  - assemblies:
+      type: file
+      description: "Channel of tuples: [meta, assembly FASTA], optionally gzipped."
+  - db_path:
+      type: string
+      description: Unpacked database directory or null when explicitly downloading.
+  - download_db:
+      type: boolean
+      description: Download the versioned database only when explicitly true.
+output:
+  - results:
+      type: directory
+      description: "[meta, annotation directory], including GenBank, GFF, CDS FASTAs and logs."
+  - cds_annotations:
+      type: file
+      description: "[meta, merged CDS annotation TSV]."
+  - cds_functions:
+      type: file
+      description: "[meta, CDS function summary TSV]."
+  - genome_stats:
+      type: file
+      description: "[meta, length, GC and CDS density TSV]."
+  - card:
+      type: file
+      description: Optional CARD hits with assembly metadata.
+  - vfdb:
+      type: file
+      description: Optional VFDB hits with assembly metadata.
+  - mash:
+      type: file
+      description: Optional INPHARED Mash hits with assembly metadata.
+  - database_info:
+      type: file
+      description: Database version, acquisition source and metadata hashes as JSON.
+authors:
+  - "@josefcatala"
+maintainers:
+  - "@josefcatala"

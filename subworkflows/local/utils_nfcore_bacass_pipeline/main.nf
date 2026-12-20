@@ -14,6 +14,7 @@ include { samplesheetToList         } from 'plugin/nf-schema'
 include { paramsHelp                } from 'plugin/nf-schema'
 include { completionEmail           } from '../../nf-core/utils_nfcore_pipeline'
 include { completionSummary         } from '../../nf-core/utils_nfcore_pipeline'
+include { processVersionsFromYAML   } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NFCORE_PIPELINE     } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NEXTFLOW_PIPELINE   } from '../../nf-core/utils_nextflow_pipeline'
 
@@ -191,9 +192,68 @@ workflow PIPELINE_COMPLETION {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 //
-// Check and validate pipeline parameters
+// Identify the pipeline revision in software version reports
 //
+def pipelineCommitId(commit_id, project_dir) {
+    // Nextflow supplies this for managed Git runs, but it can be null for a
+    // local checkout. Never inherit a parent repository from an unpacked copy.
+    if (commit_id && commit_id.toString() ==~ /[0-9a-fA-F]{7,64}/) {
+        return commit_id.toString()
+    }
+    if (!new File(project_dir.toString(), '.git').exists()) {
+        return null
+    }
+    try {
+        def git = new ProcessBuilder('git', '-C', project_dir.toString(), 'rev-parse', '--verify', 'HEAD')
+            .redirectErrorStream(true).start()
+        if (!git.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) {
+            git.destroyForcibly()
+            return null
+        }
+        def commit = git.inputStream.text.trim()
+        return git.exitValue() == 0 && commit ==~ /[0-9a-fA-F]{40,64}/ ? commit : null
+    } catch (IOException ignored) {
+        return null
+    }
+}
+
+def pipelineVersionForReport(version, commit_id, project_dir) {
+    def base = version ? version.toString().replaceFirst(/^v/, '') : 'unknown'
+    def commit = pipelineCommitId(commit_id, project_dir)
+    return "${base} - ${commit ? commit.take(7) : 'commit unavailable'}".toString()
+}
+
+def workflowVersionWithCommitToYAML() {
+    def versions = [Workflow: [
+        (workflow.manifest.name): pipelineVersionForReport(workflow.manifest.version, workflow.commitId, projectDir),
+        Nextflow: workflow.nextflow.version.toString()
+    ]]
+    return new org.yaml.snakeyaml.Yaml().dumpAsMap(versions).trim()
+}
+
+def softwareVersionsWithCommitToYAML(ch_versions) {
+    return ch_versions.unique().map { version -> processVersionsFromYAML(version) }
+        .unique().mix(channel.of(workflowVersionWithCommitToYAML()))
+}
+
+// Check and validate pipeline parameters
 def validateInputParameters() {
+    if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
+        if (params.pharokka_db && params.pharokka_db_download) {
+            error("Use either '--pharokka_db' or '--pharokka_db_download', not both.")
+        }
+        if (!params.pharokka_db && !params.pharokka_db_download) {
+            error("Pharokka requires '--pharokka_db' or an explicit '--pharokka_db_download'.")
+        }
+    }
+    if (!params.skip_checkv) {
+        if (params.checkv_db && params.checkv_db_download) {
+            error("Use either '--checkv_db' or '--checkv_db_download', not both.")
+        }
+        if (!params.checkv_db && !params.checkv_db_download) {
+            error("CheckV requires '--checkv_db' or an explicit '--checkv_db_download'.")
+        }
+    }
     // Add functions here for parameters validation
     // Check Kraken2 dependencies
     if (!params.skip_kraken2 && !params.kraken2db) {
@@ -206,6 +266,13 @@ def validateInputParameters() {
 
     // Check kmerfinder dependencies
     if (!params.skip_kmerfinder) {
+        if (!(params.kmerfinder_db_type in ['bacteria', 'inphared'])) {
+            error("Unsupported '--kmerfinder_db_type'; choose 'bacteria' or 'inphared'.")
+        }
+        if (params.kmerfinder_db_type == 'inphared' && !params.skip_annotation &&
+            params.annotation_tool == 'liftoff' && params.liftoff_ref_from_kmerfinder) {
+            error('INPHARED references have no GFF in this increment. For Liftoff, supply reference_fasta/reference_gff and disable liftoff_ref_from_kmerfinder.')
+        }
         if (!params.kmerfinderdb ) {
             def error_string = "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n" +
                 "  Kmerfinder database not provided.\n" +

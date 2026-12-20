@@ -223,6 +223,7 @@ def parse_args(args=None):
         default="quast",
         help="Directory containing QUAST report folders staged for MultiQC. (default: 'quast').",
     )
+    parser.add_argument("--kmerfinder_db_type", choices=["bacteria", "inphared"], default="bacteria")
     return parser.parse_args(args)
 
 
@@ -568,6 +569,18 @@ def main(args=None):
         include_kmerfinder_metrics, include_reference_metrics
     )
 
+    sample_header_config = {key: dict(value) for key, value in SAMPLE_HEADER_CONFIG.items()}
+    if args.kmerfinder_db_type == "inphared":
+        for ordinal in ("Best", "Second"):
+            old = f"# {ordinal} hit assembly ID (KmerFinder)"
+            new = f"# {ordinal} hit reference accession (KmerFinder)"
+            sample_fields = [new if field == old else field for field in sample_fields]
+            for row in sample_rows.values():
+                if old in row:
+                    row[new] = row.pop(old)
+            sample_header_config[new] = {"description": "INPHARED nucleotide sequence accession, including version"}
+            sample_header_config[f"# {ordinal} hit (KmerFinder)"]["description"] = "INPHARED reference description; a similarity hit does not establish a species assignment"
+
     write_table(
         rows=sample_rows,
         fields=sample_fields,
@@ -577,7 +590,7 @@ def main(args=None):
         section_id="sample_summary_assembly_metrics",
         section_name="Sample summary",
         description="One row per sample with read QC, optional KmerFinder taxonomy and the best assembly by N50.",
-        header_config=SAMPLE_HEADER_CONFIG,
+        header_config=sample_header_config,
     )
     write_table(
         rows=assembly_rows,

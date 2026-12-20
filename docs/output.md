@@ -18,6 +18,8 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Taxonomic classification](#taxonomic-classification)
 - [Assembly Output](#assembly-output)
   - [Polished assemblies](#polished-assemblies)
+- [CheckV viral quality assessment](#checkv-viral-quality-assessment)
+- [Pharokka phage annotation](#pharokka-phage-annotation)
 - [Assembly QC with QUAST and BUSCO](#assembly-qc-with-quast-and-busco)
 - [Annotation](#annotation)
 - [Report](#report)
@@ -148,6 +150,34 @@ The pipeline includes a dedicated step for short and long reads QC as well as co
 
 </details>
 
+With `kmerfinder_db_type: inphared`, the existing KmerFinder reports are retained.
+Additional outputs are:
+
+- `taxonomy/kmerfinder/selected_references/{sample}/{sample}.reference.json`:
+  selected accession, rank, coverages, thresholds and database release, or
+  `no_hits` / `below_coverage_thresholds` when no reference was selected.
+- `taxonomy/kmerfinder/selected_references/{sample}/{sample}.reference.fna`:
+  local reference sequence, only when selected. No GFF is generated.
+- `pipeline_info/kmerfinder_database.json`: preparation manifest and the scope
+  of runtime validation. Startup checks the layout; extraction verifies the
+  reference lookup table and selected FASTA record. Full database checksums
+  can be checked explicitly with `kmerfinder_inphared.py validate --verify-hashes`.
+
+For a prepared INPHARED2/NCBI snapshot, the database manifest identifies the
+metadata collection and actual sequence provider separately. Its embedded source
+manifest preserves acquisition hashes and the PhageBank provenance. Curated
+metadata describe the original collection and are not recalculated for NCBI
+sequence updates; the acquisition manifest records length differences.
+
+In this mode, the native report's `# Assembly` compatibility field holds a
+**sequence accession**, including its version when present in the input.
+Its `Species` compatibility field contains the reference description, not an
+inferred species. The sample summary in CSV/MultiQC labels accession columns
+as `Best/Second hit reference accession (KmerFinder)`. These ranked hits can
+differ from the selected QUAST reference if coverage thresholds exclude them;
+the reference JSON records the actual selection. Missing TaxID or species in
+the source metadata is recorded as `unknown`.
+
 ## Assembly Output
 
 Trimmed reads are assembled with [Unicycler](https://github.com/rrwick/Unicycler) or [MEGAHIT](https://github.com/voutcn/megahit) in `short` assembly mode. In `hybrid` mode, [Unicycler](https://github.com/rrwick/Unicycler) and [Dragonflye](https://github.com/rpetit3/dragonflye) are available. For long-read assembly, the pipeline supports [Unicycler](https://github.com/rrwick/Unicycler), [Canu](https://github.com/marbl/canu), [Miniasm](https://github.com/lh3/miniasm), [Flye](https://github.com/mikolmogorov/Flye), [Raven](https://github.com/lbcb-sci/raven), [Dragonflye](https://github.com/rpetit3/dragonflye), and [Autocycler](https://github.com/rrwick/Autocycler).
@@ -229,6 +259,58 @@ Assemblies that include ONT long reads, including hybrid assemblies, can be poli
 
 </details>
 
+## CheckV viral quality assessment
+
+When enabled, CheckV assesses each final assembly independently, retaining sample,
+assembler, assembly type and polishing metadata. Compressed assemblies are
+decompressed in a separate task; the original assembly is preserved.
+
+- `assembly_qc/checkv/<assembly-id>/`:
+  - `quality_summary.tsv`: integrated per-contig quality and completeness results.
+  - `completeness.tsv`: detailed completeness estimates and associated evidence.
+  - `contamination.tsv`: detected nonviral regions and contamination estimates.
+  - `complete_genomes.tsv`: candidate complete genomes and terminal-repeat evidence.
+  - `viruses.fna`, `proviruses.fna`: CheckV-derived sequences, kept separate from
+    the original assemblies and never used automatically as annotation inputs.
+- `pipeline_info/checkv_database.json`: release, source and metadata-table checksums.
+- `databases/checkv/`: prepared database files, only when explicit download is enabled.
+
+Estimates apply per contig. Do not sum completeness across contigs without a
+validated biological justification. An unavailable estimate is not proof of an
+incomplete genome, and terminal repeats do not establish physical circularity.
+CheckV complements QUAST and does not establish assembly correctness, purity or
+taxonomic identity on its own. MultiQC includes a per-contig results table and
+a chart counting quality categories per final assembly. Missing estimates remain
+blank; completeness is not averaged or summed across contigs.
+
+## Pharokka phage annotation
+
+With `--annotation_tool pharokka`, the complete annotation directory is published
+under `annotation/pharokka/<assembly-id>_pharokka/`. Assembly IDs retain sample,
+assembler and polishing provenance. The directory preserves all products from
+the pinned Pharokka version, including:
+
+- `<assembly-id>.gbk` and `<assembly-id>.gff`.
+- CDS nucleotide/protein FASTAs, normally `phanotate.ffn` and `phanotate.faa` in
+  standard mode. Their basename follows the selected gene predictor.
+- Merged CDS annotations, function counts, length/GC/CDS-density tables.
+- Optional CARD, VFDB and INPHARED Mash results, when produced.
+- Logs and any explicitly requested derived/reoriented products.
+
+The complete directory is also available on the subworkflow's `results` channel
+with the original metadata map, so files not individually declared by the
+upstream module are preserved. Pharokka does not promise a separate unchanged
+genome FASTA in this directory; retain the pipeline's original assembly products.
+The annotation's GenBank/GFF carry sequence information, and any reoriented
+FASTA remains a separate derived product. No automatic reorientation is enabled.
+
+`pipeline_info/pharokka_database.json` records database provenance; software
+versions remain in the common pipeline version report. Databases prepared through
+explicit download are published in `databases/pharokka/`. MultiQC includes a
+per-contig table of length, GC percentage, coding density, CDS, unknown functions,
+RNAs, CRISPRs and CARD/VFDB hit counts, plus a CDS functional-category chart per
+assembly. CARD/VFDB hits are annotation evidence, not phenotypic confirmation.
+
 ## Assembly QC with QUAST and BUSCO
 
 The assembly QC is performed with [QUAST](http://quast.sourceforge.net/quast) for all assemblies in one report. It reports multiple metrics including number of contigs, N50, lengths etc in form of an html report. It further creates an HTML file with integrated contig viewer (Icarus).
@@ -298,12 +380,43 @@ See [LIFTOFF's documentation](https://github.com/agshumate/Liftoff#output) for a
 
 [MultiQC](http://multiqc.info) generates a single HTML report summarising pipeline QC results for all samples. Further statistics are available in the report data directory, and software versions are included for traceability. For more information about MultiQC reports, see <http://multiqc.info>.
 
+When enabled, CheckV and Pharokka appear as assembly QC and annotation sections,
+alongside the inherited BUSCO and Prokka sections. The viral sections use
+[MultiQC custom content](https://docs.seqera.io/multiqc/custom_content), compatible
+with the pipeline's pinned MultiQC 1.19. Each table row identifies its assembly
+(including assembler/polishing suffixes) and contig, so contig names reused across
+samples remain separate. Only small summary tables are staged for viral reporting.
+Skipped tools do not create report sections.
+
+`Software Versions` is the penultimate section, immediately before
+`nf-core/bacass Workflow Summary`, including when viral tools are enabled.
+Its `nf-core/bacass` entry shows the pipeline version and seven-character Git
+commit, for example `2.7.0 - 654bf36`. The version and commit are also saved in
+`pipeline_info/nf_core_bacass_software_mqc_versions.yml`. Local checkouts use
+their Git HEAD when Nextflow does not supply a commit. If neither source is
+available, the entry explicitly says `commit unavailable`. The commit identifies
+the committed revision; local uncommitted changes are not represented by that ID.
+
+Each tool has one main section in the report and navigation menu:
+`ASSEMBLY QC: CheckV` contains `Quality categories` and `Contigs`;
+`ANNOTATION: Pharokka` contains `CDS functions` and `Contigs`.
+
+To update an existing run, repeat its original command against this local fork
+with the same inputs, YAML/config files, work directory and output directory,
+adding `-resume`. Nextflow can reuse successful unchanged tasks and run the new
+report converters and updated MultiQC task. Keep the original database settings
+and software versions to preserve cache reuse. Files that have been deleted from
+the work directory may require the corresponding tasks to run again.
+
 <details markdown="1">
 <summary>Output files</summary>
 
 - `multiqc/`
   - `multiqc_report.html`: a standalone HTML file that can be viewed in your web browser.
   - `multiqc_data/`: directory containing parsed statistics from the different tools used in the pipeline.
+    The viral sections export `multiqc_checkv_contigs_plot.yaml`,
+    `multiqc_checkv_quality_plot.yaml`, `multiqc_pharokka_contigs_plot.yaml` and
+    `multiqc_pharokka_functions_plot.yaml` when those tools produce results.
   - `multiqc_plots/`: directory containing static images from the report in various formats.
   - `summary_assembly_metrics_mqc.csv`: custom table containing most relevant assembly QC metrics.
 

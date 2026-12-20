@@ -60,6 +60,16 @@
                         "git_sha": "cf735af4433f2dc8e410f67012dff824ef9990eb",
                         "installed_by": ["modules"]
                     },
+                    "checkv/downloaddatabase": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"]
+                    },
+                    "checkv/endtoend": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"]
+                    },
                     "dragonflye": {
                         "branch": "master",
                         "git_sha": "ccfd6f5c2e6a24f50c7713e9a5ab887056ec9416",
@@ -129,6 +139,18 @@
                         "branch": "master",
                         "git_sha": "c50a9a357df7406d7fc7d4d63e2f868ca79cc5ad",
                         "installed_by": ["modules"]
+                    },
+                    "pharokka/installdatabases": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/pharokka/installdatabases/pharokka-installdatabases.diff"
+                    },
+                    "pharokka/pharokka": {
+                        "branch": "master",
+                        "git_sha": "a63474f323b5a802483df853b20e57b63ec34562",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/pharokka/pharokka/pharokka-pharokka.diff"
                     },
                     "porechop/porechop": {
                         "branch": "master",

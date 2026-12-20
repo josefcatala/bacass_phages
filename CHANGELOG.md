@@ -3,6 +3,37 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased — phage fork
+
+### Added
+
+- Pipeline version plus Git commit in the MultiQC Software Versions entry for
+  `nf-core/bacass`, including runs from a local checkout.
+- Optional local INPHARED database preparation and KmerFinder mode, preserving
+  sequence accessions, database provenance and local references for QUAST.
+  Reference selection is per sample with configurable coverage thresholds;
+  missing matches retain reference-free QC. Includes synthetic native-tool
+  integration tests.
+- Resumable NCBI acquisition for an explicit INPHARED selection, freezing sequence
+  versions and verifying lengths and checksums. The 2026-12-19 snapshot recovered
+  all 32,432 selected INPHARED2 accessions; KMA/KmerFinder, QUAST and a standalone
+  MASH sketch were technically validated. Original metadata and 25 length
+  differences are preserved; identity with official release sequences is unverified.
+- MultiQC CheckV and Pharokka sections with per-contig tables and per-assembly
+  quality/function charts, preserving assembly identity and missing estimates.
+  Each tool groups its chart and contig table under one parent section.
+  Software Versions remains immediately before the final Workflow Summary.
+- Optional Pharokka 1.9.1 annotation with explicit database 1.8.0 provisioning,
+  complete annotation directory publication and registered nf-core module patches.
+- Tests for Pharokka database validation, assembly identity and independence from CheckV.
+
+- Optional CheckV assessment per final assembly using pinned official modules.
+- Explicit local database or download selection, database layout/release checks,
+  provenance metadata and separate publication of viral QC results.
+- Synthetic stub and parameter validation tests for the CheckV integration.
+
+The inherited bacterial defaults are retained; enable CheckV with `--skip_checkv false`.
+
 ## v2.7.0 nf-core/bacass - "Scarlet Brass Nautilus" (2026/10/27)
 
 ### `Changed`

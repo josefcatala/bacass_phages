@@ -1,0 +1,125 @@
+nextflow_workflow {
+    name "Real viral reporting in MultiQC"
+    script "../tests/viral_multiqc.nf"
+    workflow "VIRAL_REPORT"
+    tag "viral_multiqc"
+
+    test("both tools merge multiple assemblies without merging identical contig IDs") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-unicycler-medaka'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')],
+                    [[id:'sample2-flye-medaka'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')]
+                )
+                input[1] = Channel.of(
+                    [[id:'sample1-unicycler-medaka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]],
+                    [[id:'sample2-flye-medaka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert file(workflow.out.versions[0]).name == 'versions.yml'
+            assert snapshot(workflow.out.versions).match()
+            def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            def commitProcess = new ProcessBuilder('git', '-C', projectDir.toString(), 'rev-parse', '--short=7', 'HEAD').start()
+            def commit = commitProcess.inputStream.text.trim()
+            assert commitProcess.waitFor() == 0
+            def versionsStart = html.indexOf('<h2 class="mqc-module-title" id="multiqc_software_versions"')
+            def versionsEnd = html.indexOf('<h2 class="mqc-module-title"', versionsStart + 1)
+            def versionsSection = html.substring(versionsStart, versionsEnd < 0 ? html.length() : versionsEnd)
+            assert versionsSection.contains('nf-core/bacass')
+            assert versionsSection.contains("<td>nf-core/bacass</td><td><samp>2.7.0 - ${commit}</samp></td>")
+            ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
+                assert html.contains(id)
+            }
+            [checkv: ['ASSEMBLY QC: CheckV', [checkv_quality: 'Quality categories', checkv_contigs: 'Contigs']],
+             pharokka: ['ANNOTATION: Pharokka', [pharokka_functions: 'CDS functions', pharokka_contigs: 'Contigs']]].each { parent, details ->
+                assert html.count("class=\"mqc-module-title\" id=\"${parent}\">${details[0]}</h2>") == 1
+                def menu = html.substring(html.indexOf("href=\"#${parent}\" class=\"nav-l1\""))
+                menu = menu.substring(0, menu.indexOf('</ul>'))
+                details[1].each { child, title ->
+                    assert menu.contains("href=\"#${child}\" class=\"nav-l2\">${title}</a>")
+                    assert !html.contains("href=\"#${child}\" class=\"nav-l1\"")
+                }
+            }
+            assert html.indexOf('href="#checkv_quality"') < html.indexOf('href="#checkv_contigs"')
+            assert html.indexOf('href="#checkv_contigs"') < html.indexOf('href="#pharokka_functions"')
+            assert html.indexOf('href="#pharokka_functions"') < html.indexOf('href="#pharokka_contigs"')
+            def data = new groovy.json.JsonSlurper().parseText(file("${workflow.out.data[0]}/multiqc_data.json").text)
+            assert data.report_saved_raw_data.multiqc_checkv_contigs_plot.size() == 4
+            assert data.report_saved_raw_data.multiqc_pharokka_contigs_plot.size() == 4
+            assert data.report_saved_raw_data.multiqc_checkv_contigs_plot['sample1-unicycler-medaka :: 1']['Completeness (%)'] == 100
+            assert !data.report_saved_raw_data.multiqc_checkv_contigs_plot['sample2-flye-medaka :: 2'].containsKey('Completeness (%)')
+            assert data.report_saved_raw_data.multiqc_pharokka_contigs_plot['sample2-flye-medaka :: 1']['GC (%)'] == 63
+        }
+    }
+
+    test("CheckV alone produces its report without a Pharokka section") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'sample-checkv'], file('$projectDir/tests/fixtures/viral_multiqc/quality_summary.tsv')])
+                input[1] = Channel.empty()
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            assert html.contains('href="#checkv" class="nav-l1">ASSEMBLY QC: CheckV</a>')
+            assert html.contains('checkv_contigs_plot')
+            assert !html.contains('pharokka_contigs_plot')
+        }
+    }
+
+    test("Pharokka alone produces its report without a CheckV section") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of([[id:'sample-pharokka'], [file('$projectDir/tests/fixtures/viral_multiqc/example_length_gc_cds_density.tsv'), file('$projectDir/tests/fixtures/viral_multiqc/example_cds_functions.tsv')]])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            assert html.contains('href="#pharokka" class="nav-l1">ANNOTATION: Pharokka</a>')
+            assert html.contains('pharokka_contigs_plot')
+            assert !html.contains('checkv_contigs_plot')
+        }
+    }
+
+    test("omitting both tools keeps the workflow report and creates no viral sections") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.empty()
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.report[0]).text
+            def sections = (html =~ /<h2 class="mqc-module-title" id="([^"]+)"/).collect { it[1] }
+            assert sections.takeRight(2) == ['multiqc_software_versions', 'nf-core-bacass-summary']
+            assert html.contains('nf-core-bacass-summary')
+            assert !html.contains('checkv_contigs_plot')
+            assert !html.contains('pharokka_contigs_plot')
+        }
+    }
+}

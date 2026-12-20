@@ -38,6 +38,200 @@ shortNlong    ./data/S1_R1.fastq.gz    ./data/S1_R2.fastq.gz    ./data/S1_long_f
 
 An [example samplesheet](../assets/samplesheet.tsv) has been provided with the pipeline.
 
+## KmerFinder with INPHARED phage references
+
+Select `kmerfinder_db_type: inphared` to search processed reads against a prepared
+local INPHARED collection. The inherited default is `bacteria`.
+
+The installed collection combines INPHARED2 **29Nov2026** metadata exported from
+PhageBank with a new NCBI sequence snapshot started on **2026-12-19**. All 32,432
+selected accessions were recovered with frozen versions and checksums; KmerFinder,
+local reference extraction, QUAST and MASH were technically validated against the
+complete collection. Its identity with the official INPHARED2 sequence release
+is unverified. See [the provenance record](../assets/inphared2_release.json) and
+[the preparation guide](inphared_database.md) for the actual paths, acquisition,
+resumption, index construction and limitations. The earlier **14Apr2025** plan
+remains in [its historical record](../assets/inphared_release.json).
+
+For original [INPHARED](https://github.com/RyanCook94/inphared) downloads, obtain
+a FASTA and matching metadata TSV from the **same named release**. Use the matching
+`<release>_genomes_excluding_refseq.fa` and
+`<release>_data_excluding_refseq.tsv` files if you want to omit the RefSeq
+duplicates described by INPHARED. Plain and gzip files are accepted. A Mash
+`.msh` sketch or Pharokka database alone is not a prepared KmerFinder database.
+
+Build the database once outside Nextflow, using the same KmerFinder container
+as the pipeline. Replace all example paths and the release label below. The
+destination must not already exist. Bind the input, output and repository paths
+if your Singularity configuration does not expose them:
+
+```bash
+singularity exec -B /path/to/data -B /path/to/bacass_phages \
+    /path/to/kmerfinder-3.0.2--hdfd78af_0.img \
+    /path/to/bacass_phages/bin/kmerfinder_inphared.py prepare \
+    --fasta /path/to/data/RELEASE_genomes_excluding_refseq.fa \
+    --metadata /path/to/data/RELEASE_data_excluding_refseq.tsv \
+    --release RELEASE \
+    --outdir /path/to/data/inphared-kmerfinder-RELEASE
+
+python3 /path/to/bacass_phages/bin/kmerfinder_inphared.py validate \
+    --database /path/to/data/inphared-kmerfinder-RELEASE --verify-hashes
+```
+
+The builder runs KMA 1.4.3 from the pinned KmerFinder 3.0.2 container, using
+`kma index -k 16 -Sparse ATG`. It creates an index, a compatibility taxonomy
+table, local references and a manifest recording source filenames, checksums,
+record count and indexing parameters. It retains all supplied accessions; it
+does not deduplicate identical sequences or infer missing accession versions.
+
+Enable it in your parameters YAML:
+
+```yaml
+skip_kmerfinder: false
+kmerfinder_db_type: inphared
+kmerfinderdb: /path/to/data/inphared-kmerfinder-RELEASE
+kmerfinder_min_template_coverage: 0.0
+kmerfinder_min_query_coverage: 0.0
+```
+
+Run the local fork, for example `nextflow run /path/to/bacass_phages ...`, rather
+than `nextflow run nf-core/bacass -r 2.7.0`. This integration does not download
+INPHARED or references at runtime. CheckV and Pharokka retain their independent
+database parameters.
+
+Both coverage parameters are percentages from 0 to 100. The first ranked hit
+meeting **both** thresholds is selected independently per sample. With the
+default zero thresholds, this means the first reported hit; this is a ranking
+policy, not a biologically validated acceptance cutoff. All assemblies of a
+sample share its selected reference. Assemblies sharing an accession are grouped
+for QUAST, without a species vote across samples. No match or no acceptable hit
+retains the classification report and reference-free QUAST.
+
+The database contains FASTA references without GFF. Automatic Liftoff references
+from this mode are rejected: provide your own compatible `reference_fasta` and
+`reference_gff` and set `liftoff_ref_from_kmerfinder: false` to use Liftoff.
+When KmerFinder is enabled, QUAST uses the references selected by KmerFinder;
+the supplied reference parameters are used by the independent Liftoff branch.
+
+KmerFinder searches reads, once per sample. A phage-only collection and a ranked
+hit do not establish sample purity, host identity or a confirmed species
+assignment. Validation includes synthetic inputs and a technical self-comparison
+against the complete NCBI snapshot; biological behaviour on new samples and
+systematic performance evaluation remain to be tested.
+See [outputs](output.md#reads-qc-and-sample-purity) and the
+[implementation record](development/kmerfinder_inphared_integration.md).
+
+## CheckV viral assembly quality
+
+CheckV is optional in this first fork increment and is skipped by default.
+For a phage analysis with an existing database:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --skip_checkv false --checkv_db /path/to/checkv-db-v1.5 \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+Choose the assembly and annotation options appropriate to your reads separately.
+Pharokka can be selected independently. QUAST and the current annotation options remain
+available independently of CheckV. Supplying a database alone does not enable
+CheckV; `--skip_checkv false` is required. When CheckV is skipped, its database
+options are ignored and no CheckV database download or assessment is launched.
+
+`--checkv_db` must point to an unpacked database root, not its parent, an archive,
+or a single index. Preflight checks require the four files checked by CheckV
+1.0.3: `genome_db/checkv_reps.dmnd`, `genome_db/checkv_reps.tsv`,
+`genome_db/checkv_error.tsv` and `hmm_db/checkv_hmms.tsv`, plus the directory
+`hmm_db/checkv_hmms/`.
+These are layout checks; they cannot establish index/content compatibility.
+The official end-to-end module pins CheckV 1.0.3 and DIAMOND 2.1.8.
+
+The database release is inferred from a root named `checkv-db-v<version>`. For a
+renamed directory, supply `--checkv_db_version v1.5` (using its actual release).
+If both a recognizable root name and an explicit release are supplied, they must
+match. A user-supplied label is recorded as such; it does not authenticate the
+database. Preserve the source archive, its checksum and any custom-build history.
+
+Alternatively, explicitly request database preparation:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --skip_checkv false --checkv_db_download \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+The official CheckV downloader resolves `CURRENT_RELEASE.txt`, downloads that
+release and builds its DIAMOND index. This can require substantial storage and
+network access. No download occurs as an implicit fallback. `--checkv_db` and
+`--checkv_db_download` are mutually exclusive. For reproducible later runs, reuse
+the published versioned directory with `--checkv_db` rather than resolving the
+current release again. `--checkv_db_version` is a label/check, not a way to ask
+the downloader for an older release.
+
+One database is shared by all assemblies in the run. Software versions enter the
+existing pipeline version report; database provenance is recorded separately in
+`pipeline_info/checkv_database.json`. This includes the release label, acquisition
+source and SHA-256 values for two metadata tables, not a full database checksum.
+CheckV results are published separately and are not yet added to the custom
+MultiQC tables. See [output interpretation](output.md#checkv-viral-quality-assessment).
+
+## Pharokka phage annotation
+
+Select Pharokka explicitly; Prokka remains the inherited default in this increment:
+
+```bash
+nextflow run . -profile singularity \
+    --input samplesheet.tsv --outdir results \
+    --annotation_tool pharokka --pharokka_db /path/to/pharokka_v1.8.0_databases \
+    --skip_busco --skip_kmerfinder --skip_kraken2
+```
+
+CheckV is independent. Add `--skip_checkv false --checkv_db /path/to/checkv-db-v1.5`
+when both viral QC and annotation are wanted. Both branches use the final assembly,
+and neither uses CheckV-derived sequences to replace the annotation input.
+`--skip_annotation` suppresses Pharokka and its database preparation, while QC
+and assembly continue. When another annotation tool is selected, Pharokka's
+database parameters are ignored.
+
+The pinned tool is Pharokka 1.9.1, which requires the **1.8.0 database**, including
+the `VERSION_1_8_0` marker and the 9 August 2025 INPHARED sketch/metadata. Point
+`--pharokka_db` to the unpacked root, not an archive or its parent. The workflow
+checks the expected PHROGs, CARD, VFDB, INPHARED and HMM paths before annotation;
+this checks layout, not the contents or index compatibility.
+
+An explicit alternative is `--pharokka_db_download` instead of `--pharokka_db`.
+It invokes the official installer for database 1.8.0, whose source fixes the
+Zenodo archive and expected MD5. It requires substantial storage and download
+time, and is never enabled implicitly. The two database choices are mutually
+exclusive. Reuse the published directory under `databases/pharokka/` in later
+runs. Preserve archive checksums and the history of any database modifications.
+
+`--pharokka_args ' --skip_mash'` passes additional CLI options. Keep pipeline-owned
+input, output, prefix, database and thread arguments unchanged. The defaults do
+not request `--dnaapler` or `--terminase`, so genomes are not reoriented by the
+workflow. Explicit reorientation options produce derived annotation sequences;
+the original assembly remains separate. Original assemblies can be fragmented
+isolates: Pharokka's standard mode accepts multiple contigs. `--meta` changes
+gene-prediction/search behavior and is not enabled automatically.
+
+The complete output directory is exposed by a small, registered nf-core patch
+because the reviewed official module declares only selected tables. No search
+or gene-prediction command was changed by the patch. A separate stub-only patch
+updates database placeholders to release 1.8.0. See
+[implementation and validation](development/pharokka_integration.md).
+
+Database provenance is in `pipeline_info/pharokka_database.json`: release marker,
+source, expected upstream archive MD5 and SHA-256 values for two metadata tables.
+These are not full checksums of the unpacked database and do not authenticate its
+contents. Software versions enter the existing version report. Pharokka tables
+are not yet integrated into the custom MultiQC summaries.
+
+Pharokka inherits the `process_high` resource label (12 CPUs and 72 GB before
+profile overrides). Use an external resource configuration appropriate to your
+machine and dataset; no hardware-specific paths or limits are versioned here.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:

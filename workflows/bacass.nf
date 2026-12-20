@@ -14,6 +14,8 @@ include { MEDAKA                    } from '../modules/nf-core/medaka'
 include { KRAKEN2_DB_PREPARATION    } from '../modules/local/kraken2/db_preparation'
 include { DFAST                     } from '../modules/local/dfast'
 include { CUSTOM_MULTIQC            } from '../modules/local/custom/multiqc'
+include { VIRAL_MULTIQC as CHECKV_MULTIQC   } from '../modules/local/viral_multiqc'
+include { VIRAL_MULTIQC as PHAROKKA_MULTIQC } from '../modules/local/viral_multiqc'
 
 //
 // MODULE: Installed directly from nf-core/modules
@@ -57,11 +59,14 @@ include { LIFTOFF                               } from '../modules/nf-core/lifto
 include { FASTQ_TRIM_FASTP_FASTQC               } from '../subworkflows/nf-core/fastq_trim_fastp_fastqc/main'
 include { QC_NANOPLOT_TOULLIGQC                 } from '../subworkflows/local/qc_nanoplot_toulliqc'
 include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/kmerfinder_summary_download'
+include { READS_KMERFINDER_INPHARED             } from '../subworkflows/local/reads_kmerfinder_inphared'
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
+include { FASTA_CHECKV                         } from '../subworkflows/local/fasta_checkv'
+include { FASTA_PHAROKKA                       } from '../subworkflows/local/fasta_pharokka'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
+include { softwareVersionsWithCommitToYAML      } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { methodsDescriptionText                } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { detectAssemblyType                    } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
 include { normaliseInputFiles                   } from '../subworkflows/local/utils_nfcore_bacass_pipeline'
@@ -859,13 +864,20 @@ workflow BACASS {
                 )
         }
         // RUN kmerfinder subworkflow
-        KMERFINDER_SUMMARY_DOWNLOAD (
-            ch_for_kmerfinder,
-            ch_assembly
-        )
-        ch_kmerfinder_multiqc   = KMERFINDER_SUMMARY_DOWNLOAD.out.summary_yaml
-        ch_consensus_byrefseq   = KMERFINDER_SUMMARY_DOWNLOAD.out.consensus_byrefseq
-        ch_versions             = ch_versions.mix(KMERFINDER_SUMMARY_DOWNLOAD.out.versions)
+        if (params.kmerfinder_db_type == 'inphared') {
+            READS_KMERFINDER_INPHARED(ch_for_kmerfinder, ch_assembly, channel.value(file(params.kmerfinderdb, checkIfExists: true)))
+            ch_kmerfinder_multiqc = READS_KMERFINDER_INPHARED.out.summary_yaml
+            ch_consensus_byrefseq = READS_KMERFINDER_INPHARED.out.consensus_byrefseq
+            ch_versions = ch_versions.mix(READS_KMERFINDER_INPHARED.out.versions)
+        } else {
+            KMERFINDER_SUMMARY_DOWNLOAD (
+                ch_for_kmerfinder,
+                ch_assembly
+            )
+            ch_kmerfinder_multiqc   = KMERFINDER_SUMMARY_DOWNLOAD.out.summary_yaml
+            ch_consensus_byrefseq   = KMERFINDER_SUMMARY_DOWNLOAD.out.consensus_byrefseq
+            ch_versions             = ch_versions.mix(KMERFINDER_SUMMARY_DOWNLOAD.out.versions)
+        }
 
         // Set channel to perform by refseq QUAST based on reference genome identified with KMERFINDER.
         ch_consensus_byrefseq
@@ -944,6 +956,21 @@ workflow BACASS {
         .set{ ch_assembly_for_gunzip }
 
     //
+    // SUBWORKFLOW: CheckV, independent viral assembly quality assessment
+    //
+    ch_checkv_multiqc = channel.empty()
+    if (!params.skip_checkv) {
+        FASTA_CHECKV (
+            ch_assembly,
+            params.checkv_db,
+            params.checkv_db_download,
+            params.checkv_db_version
+        )
+        CHECKV_MULTIQC(FASTA_CHECKV.out.quality_summary, 'checkv')
+        ch_checkv_multiqc = CHECKV_MULTIQC.out.multiqc.map { _meta, reports -> reports }
+    }
+
+    //
     // MODULE: BUSCO, assess genome assembly completeness
     //
     ch_busco_multiqc = channel.empty()
@@ -958,6 +985,24 @@ workflow BACASS {
         )
         ch_busco_multiqc = BUSCO_BUSCO.out.short_summaries_txt
         ch_versions = ch_versions.mix(BUSCO_BUSCO.out.versions)
+    }
+
+    //
+    // SUBWORKFLOW: Pharokka, phage annotation independent of CheckV
+    //
+    ch_pharokka_multiqc = channel.empty()
+    if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
+        FASTA_PHAROKKA (
+            ch_assembly,
+            params.pharokka_db,
+            params.pharokka_db_download
+        )
+        PHAROKKA_MULTIQC(
+            FASTA_PHAROKKA.out.genome_stats.join(FASTA_PHAROKKA.out.cds_functions)
+                .map { meta, stats, functions -> [meta, [stats, functions]] },
+            'pharokka'
+        )
+        ch_pharokka_multiqc = PHAROKKA_MULTIQC.out.multiqc.map { _meta, reports -> reports }
     }
 
     //
@@ -1056,7 +1101,7 @@ workflow BACASS {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+    def ch_collated_versions = softwareVersionsWithCommitToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
             storeDir: "${outdir}/pipeline_info",
@@ -1096,6 +1141,7 @@ workflow BACASS {
         ch_prokka_txt_multiqc.collect().ifEmpty([]),
         ch_bakta_txt_multiqc.collect().ifEmpty([]),
         ch_kmerfinder_multiqc.collectFile(name: 'multiqc_kmerfinder.yaml').ifEmpty([]),
+        ch_checkv_multiqc.mix(ch_pharokka_multiqc).collect().ifEmpty([]),
     )
     ch_multiqc_report = CUSTOM_MULTIQC.out.report.toList()
 

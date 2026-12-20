@@ -1,0 +1,19 @@
+{
+    "release": "14Apr2025",
+    "release_date": "2025-04-14",
+    "collection": "excluding_refseq",
+    "status": "selected_for_first_full_database_build_not_yet_validated",
+    "source": "https://github.com/RyanCook94/inphared",
+    "inputs": {
+        "fasta": {
+            "filename": "14Apr2025_genomes_excluding_refseq.fa.gz",
+            "url": "https://millardlab-inphared.s3.climb.ac.uk/14Apr2025_genomes_excluding_refseq.fa.gz"
+        },
+        "metadata": {
+            "filename": "14Apr2025_data_excluding_refseq.tsv.gz",
+            "url": "https://millardlab-inphared.s3.climb.ac.uk/14Apr2025_data_excluding_refseq.tsv.gz"
+        }
+    },
+    "content_checksums": "Recorded from downloaded inputs in source/SHA256SUMS and the prepared database manifest.json; not yet available for the full release.",
+    "validated_test_collection": "synthetic-v1"
+}

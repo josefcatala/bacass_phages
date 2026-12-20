@@ -1,0 +1,30 @@
+Changes in component 'nf-core/pharokka/installdatabases'
+'modules/nf-core/pharokka/installdatabases/environment.yml' is unchanged
+Changes in 'pharokka/installdatabases/main.nf':
+--- modules/nf-core/pharokka/installdatabases/main.nf
++++ modules/nf-core/pharokka/installdatabases/main.nf
+@@ -29,8 +29,9 @@
+     prefix = task.ext.prefix ?: 'pharokka_db'
+     """
+     mkdir -p ${prefix}
+-    touch ${prefix}/1Aug2023_data.tsv
+-    touch ${prefix}/1Aug2023_genomes.fa.msh
++    touch ${prefix}/VERSION_1_8_0
++    touch ${prefix}/9Aug2025_data.tsv
++    touch ${prefix}/9Aug2025_genomes.fa.msh
+     touch ${prefix}/CARD{,.dbtype,.index,.lookup,.source}
+     touch ${prefix}/CARD_h{,.dbtype,.index}
+     echo "" | gzip > ${prefix}/VFDB_setB_pro.fas.gz
+@@ -41,6 +42,7 @@
+     touch ${prefix}/phrog_annot_v4.tsv
+     touch ${prefix}/phrogs_db{,.dbtype,.index}
+     touch ${prefix}/phrogs_profile_db{,.dbtype,.index}
++    touch ${prefix}/phrogs_profile_db{.lookup,.source}
+     touch ${prefix}/phrogs_profile_db_consensus{,.dbtype,.index}
+     touch ${prefix}/phrogs_profile_db_h{,.index}
+     touch ${prefix}/phrogs_profile_db_seq{,.dbtype,.index}
+
+'modules/nf-core/pharokka/installdatabases/meta.yml' is unchanged
+'modules/nf-core/pharokka/installdatabases/tests/main.nf.test' is unchanged
+'modules/nf-core/pharokka/installdatabases/tests/main.nf.test.snap' is unchanged
+************************************************************

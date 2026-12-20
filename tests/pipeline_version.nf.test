@@ -1,0 +1,78 @@
+nextflow_function {
+    name "Pipeline revision in software version reports"
+    script "../subworkflows/local/utils_nfcore_bacass_pipeline/main.nf"
+    function "pipelineVersionForReport"
+    tag "pipeline_version"
+
+    test("Nextflow commit metadata takes precedence over local HEAD") {
+        when {
+            function {
+                """
+                input[0] = '2.7.0'
+                input[1] = 'abcdef1234567890abcdef1234567890abcdef12'
+                input[2] = file('$projectDir')
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == '2.7.0 - abcdef1'
+        }
+    }
+
+    test("a local checkout uses its HEAD without Nextflow commit metadata") {
+        when {
+            function {
+                """
+                input[0] = '2.7.0'
+                input[1] = null
+                input[2] = file('$projectDir')
+                """
+            }
+        }
+        then {
+            assert function.success
+            def git = new ProcessBuilder('git', '-C', projectDir.toString(), 'rev-parse', '--short=7', 'HEAD').start()
+            def commit = git.inputStream.text.trim()
+            assert git.waitFor() == 0
+            assert function.result == "2.7.0 - ${commit}"
+        }
+    }
+
+    test("an unpacked directory does not inherit a parent repository commit") {
+        when {
+            function {
+                """
+                input[0] = '2.7.0'
+                input[1] = null
+                input[2] = file('$projectDir/tests/fixtures/inphared')
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == '2.7.0 - commit unavailable'
+        }
+    }
+
+    test("an unreadable Git checkout retains the version without inventing a commit") {
+        setup {
+            def root = new File("$outputDir/invalid checkout")
+            root.mkdirs()
+            new File(root, '.git').text = 'gitdir: missing-git-directory\n'
+        }
+        when {
+            function {
+                """
+                input[0] = 'v2.7.0'
+                input[1] = null
+                input[2] = file('$outputDir/invalid checkout')
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == '2.7.0 - commit unavailable'
+        }
+    }
+}

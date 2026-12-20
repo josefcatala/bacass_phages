@@ -1,0 +1,41 @@
+name: READS_KMERFINDER_INPHARED
+description: Search a prepared local INPHARED collection and select a reference per sample for QUAST
+keywords:
+  - kmerfinder
+  - inphared
+  - phage
+  - reference
+components:
+  - kmerfinder/kmerfinder
+  - kmerfinder/summary
+  - kmerfinder/inphared/reference
+input:
+  - reads:
+      type: file
+      description: "Channel of [meta, reads] tuples, with meta.sample identifying the original sample."
+  - assemblies:
+      type: file
+      description: "Channel of [meta, final FASTA] tuples, matched through meta.sample."
+  - database:
+      type: directory
+      description: Channel containing one local directory prepared by kmerfinder_inphared.py.
+output:
+  - summary_yaml:
+      type: file
+      description: Consolidated native KmerFinder metrics for MultiQC.
+  - consensus_byrefseq:
+      type: file
+      description: "[reference metadata, assembly metadata list, FASTA list, local reference FASTA, empty GFF list]."
+  - reference_status:
+      type: file
+      description: "[sample metadata, JSON] recording the selected reference or why none was selected."
+  - database_info:
+      type: file
+      description: Preparation manifest and validation scope saved under pipeline_info.
+  - versions:
+      type: file
+      description: Software versions from all component processes.
+authors:
+  - "@josefcatala"
+maintainers:
+  - "@josefcatala"

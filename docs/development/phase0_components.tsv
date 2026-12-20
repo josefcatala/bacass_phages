@@ -1,0 +1,135 @@
+kind	path_or_name	revision_or_note
+modules	modules/nf-core/autocycler/cluster	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/autocycler/combine	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/autocycler/compress	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/autocycler/resolve	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/autocycler/subsample	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/autocycler/trim	55492bb796dc15d32db2673fc3f269b8cb24dcb2
+modules	modules/nf-core/bakta/bakta	e753770db613ce014b3c4bc94f6cba443427b726
+modules	modules/nf-core/bakta/baktadbdownload	e753770db613ce014b3c4bc94f6cba443427b726
+modules	modules/nf-core/busco/busco	41dfa3f7c0ffabb96a6a813fe321c6d1cc5b6e46
+modules	modules/nf-core/canu	6d46786420b4d7bc88eba026eb389c0c5535d120
+modules	modules/nf-core/cat/fastq	cf735af4433f2dc8e410f67012dff824ef9990eb
+modules	modules/nf-core/dragonflye	ccfd6f5c2e6a24f50c7713e9a5ab887056ec9416
+modules	modules/nf-core/fastp	b8f1de0ac853ae5b56c63450d47438f899c553d0
+modules	modules/nf-core/fastqc	6d46786420b4d7bc88eba026eb389c0c5535d120
+modules	modules/nf-core/filtlong	83819fff250f4fe6747fd8855fb3039eea22e5b7
+modules	modules/nf-core/flye	1ab453187e9eada07bdd98609ce770971bfe86e4
+modules	modules/nf-core/gunzip	96c57dfd98a0641886a67bd449fe33ee2ec0e374
+modules	modules/nf-core/kraken2/kraken2	71a39f3598935d64ffd65f0960e4d2d4a42ab778
+modules	modules/nf-core/liftoff	81880787133db07d9b4c1febd152c090eb8325dc
+modules	modules/nf-core/medaka	13c499c244bf0e46ec222ae4fcb4074cf5eef1fe
+modules	modules/nf-core/megahit	e4f18d1cecc86b39daafe8bf22343b868e696c15
+modules	modules/nf-core/miniasm	6d46786420b4d7bc88eba026eb389c0c5535d120
+modules	modules/nf-core/minimap2/align	2c2d1cf80866dbd6dd0ea5d61ddd59533a72d41e
+modules	modules/nf-core/multiqc	98403d15b0e50edae1f3fec5eae5e24982f1fade
+modules	modules/nf-core/nanoplot	c50a9a357df7406d7fc7d4d63e2f868ca79cc5ad
+modules	modules/nf-core/porechop/porechop	e753770db613ce014b3c4bc94f6cba443427b726
+modules	modules/nf-core/prokka	2dc23692bd1c3a23a12cfd959808a8fe7e3c6557
+modules	modules/nf-core/quast	9a034dd2c5df2c9b283e09ddf2667d9118b4ccd7
+modules	modules/nf-core/racon	6f5e41545241b6c85909febd385dad1664cd5dec
+modules	modules/nf-core/rasusa	157ed9432d12a18a40e308dcd0a7a0b2a0245d2e
+modules	modules/nf-core/raven	7f2af264386af99e70dc68ced1a46ee759f5756b
+modules	modules/nf-core/samtools/index	f4596fe0bdc096cf53ec4497e83defdb3a94ff62
+modules	modules/nf-core/samtools/sort	4352dbdb09ec40db71e9b172b97a01dcf5622c26
+modules	modules/nf-core/toulligqc	d9137377f4dd6246242829772eb1949b96de1ef0
+modules	modules/nf-core/unicycler	6d46786420b4d7bc88eba026eb389c0c5535d120; patch=modules/nf-core/unicycler/unicycler.diff
+modules	modules/nf-core/untar	5caf7640a9ef1d18d765d55339be751bb0969dfa
+subworkflows	subworkflows/nf-core/fasta_consensus_autocycler	08cd59454a0718a98b68ea0e6c4e5927a07003d1
+subworkflows	subworkflows/nf-core/fastq_trim_fastp_fastqc	b8f1de0ac853ae5b56c63450d47438f899c553d0
+subworkflows	subworkflows/nf-core/utils_nextflow_pipeline	c2b22d85f30a706a3073387f30380704fcae013b
+subworkflows	subworkflows/nf-core/utils_nfcore_pipeline	a3fb7351b1fdb2b1de282b765816bbea190e86a8
+subworkflows	subworkflows/nf-core/utils_nfschema_plugin	a7b27fd25bfa8dcc07d299e88bd790585901a436
+local	modules/local/custom/multiqc	inherited at bacass 2.7.0
+local	modules/local/dfast	inherited at bacass 2.7.0
+local	modules/local/kmerfinder/find_winner_reference	inherited at bacass 2.7.0
+local	modules/local/kmerfinder/kmerfinder	inherited at bacass 2.7.0
+local	modules/local/kmerfinder/summary	inherited at bacass 2.7.0
+local	modules/local/kraken2/db_preparation	inherited at bacass 2.7.0
+local	modules/local/nanopolish	inherited at bacass 2.7.0
+local	modules/local/ncbi_datasets_download	inherited at bacass 2.7.0
+local	modules/local/pycoqc	inherited at bacass 2.7.0
+local	subworkflows/local/bakta_dbdownload_run	inherited at bacass 2.7.0
+local	subworkflows/local/kmerfinder_summary_download	inherited at bacass 2.7.0
+local	subworkflows/local/qc_nanoplot_toulliqc	inherited at bacass 2.7.0
+local	subworkflows/local/utils_nfcore_bacass_pipeline	inherited at bacass 2.7.0
+pipeline-test	tests/assembly_type_assembler_compat.nf.test	4 cases; explicit stub-run=True
+pipeline-test	tests/auto_assembly_mode.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/default.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/dfast.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/hybrid.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/hybrid_dragonflye.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_autocycler.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_dragonflye.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_liftoff.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_miniasm.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_miniasm_prokka.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_multiassembler.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/long_rasusa.nf.test	1 cases; explicit stub-run=False
+pipeline-test	tests/short_megahit.nf.test	1 cases; explicit stub-run=False
+python-test	tests/test_multiqc_to_custom_csv.py	existing unittest
+configuration	conf/base.config	inherited
+configuration	conf/containers_conda_lock_files_amd64.config	inherited
+configuration	conf/containers_conda_lock_files_arm64.config	inherited
+configuration	conf/containers_docker_amd64.config	inherited
+configuration	conf/containers_docker_arm64.config	inherited
+configuration	conf/containers_singularity_https_amd64.config	inherited
+configuration	conf/containers_singularity_https_arm64.config	inherited
+configuration	conf/containers_singularity_oras_amd64.config	inherited
+configuration	conf/containers_singularity_oras_arm64.config	inherited
+configuration	conf/modules.config	inherited
+configuration	conf/test.config	inherited
+configuration	conf/test_auto.config	inherited
+configuration	conf/test_dfast.config	inherited
+configuration	conf/test_full.config	inherited
+configuration	conf/test_hybrid.config	inherited
+configuration	conf/test_hybrid_dragonflye.config	inherited
+configuration	conf/test_liftoff.config	inherited
+configuration	conf/test_long.config	inherited
+configuration	conf/test_long_autocycler.config	inherited
+configuration	conf/test_long_dragonflye.config	inherited
+configuration	conf/test_long_miniasm.config	inherited
+configuration	conf/test_long_miniasm_prokka.config	inherited
+configuration	conf/test_long_rasusa.config	inherited
+configuration	conf/test_multiassembler.config	inherited
+configuration	conf/test_short_megahit.config	inherited
+ci	.github/workflows/awsfulltest.yml	inherited; not executed in this audit
+ci	.github/workflows/awstest.yml	inherited; not executed in this audit
+ci	.github/workflows/branch.yml	inherited; not executed in this audit
+ci	.github/workflows/clean-up.yml	inherited; not executed in this audit
+ci	.github/workflows/download_pipeline.yml	inherited; not executed in this audit
+ci	.github/workflows/fix-linting.yml	inherited; not executed in this audit
+ci	.github/workflows/linting.yml	inherited; not executed in this audit
+ci	.github/workflows/nf-test.yml	inherited; not executed in this audit
+ci	.github/workflows/pr-comment.yml	inherited; not executed in this audit
+ci	.github/workflows/release-announcements.yml	inherited; not executed in this audit
+ci	.github/workflows/template-version-comment.yml	inherited; not executed in this audit
+profile	debug	declared; execution not validated
+profile	conda	declared; execution not validated
+profile	mamba	declared; execution not validated
+profile	docker	declared; execution not validated
+profile	arm64	declared; execution not validated
+profile	emulate_amd64	declared; execution not validated
+profile	singularity	declared; execution not validated
+profile	podman	declared; execution not validated
+profile	shifter	declared; execution not validated
+profile	charliecloud	declared; execution not validated
+profile	apptainer	declared; execution not validated
+profile	wave	declared; execution not validated
+profile	gpu	declared; execution not validated
+profile	test	declared; execution not validated
+profile	test_dfast	declared; execution not validated
+profile	test_liftoff	declared; execution not validated
+profile	test_hybrid	declared; execution not validated
+profile	test_hybrid_dragonflye	declared; execution not validated
+profile	test_long	declared; execution not validated
+profile	test_long_miniasm	declared; execution not validated
+profile	test_long_miniasm_prokka	declared; execution not validated
+profile	test_long_dragonflye	declared; execution not validated
+profile	test_long_autocycler	declared; execution not validated
+profile	test_long_rasusa	declared; execution not validated
+profile	test_multiassembler	declared; execution not validated
+profile	test_auto	declared; execution not validated
+profile	test_short_megahit	declared; execution not validated
+profile	test_full	declared; execution not validated

@@ -120,7 +120,27 @@
                 },
                 "kmerfinderdb": {
                     "type": "string",
-                    "description": "Path to the KmerFinder bacteria database (e.g. `/path_to/kmerfinder/`, `/path_to/kmerfinder/bacteria/` or `/path_to/kmerfinder/bacteria.tar.gz`). Only taxonomic group `bacteria` is supported. If a directory is provided, the pipeline auto-detects whether it already includes the `bacteria/` level. See installation guidelines: [https://bitbucket.org/genomicepidemiology/kmerfinder_db/src/master/](https://bitbucket.org/genomicepidemiology/kmerfinder_db/src/master/). Example: `--kmerfinderdb 'ftp://ftp.cbs.dtu.dk/public/CGE/databases/KmerFinder/version/latest/bacteria.tar.gz'` (FTP download is ~30GB and can be slow; prefer pre-downloading and passing a local `.tar.gz`). Older version: [https://zenodo.org/records/13447056/files/20190108_kmerfinder_stable_dirs.tar.gz](https://zenodo.org/records/13447056/files/20190108_kmerfinder_stable_dirs.tar.gz)."
+                    "description": "Path to a KmerFinder bacteria database, or to a local INPHARED database prepared with bin/kmerfinder_inphared.py prepare when kmerfinder_db_type=inphared. Bacteria mode retains directory/archive auto-detection; INPHARED mode requires the prepared directory with manifest.json, index, taxonomy and local references."
+                },
+                "kmerfinder_db_type": {
+                    "type": "string",
+                    "enum": ["bacteria", "inphared"],
+                    "default": "bacteria",
+                    "description": "KmerFinder database mode. INPHARED uses a prepared local phage index and local sequence references; no NCBI assembly download is performed."
+                },
+                "kmerfinder_min_template_coverage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.0,
+                    "description": "Minimum KmerFinder template coverage percentage for INPHARED reference selection. Default 0 retains the first ranked hit; this is not a validated species or purity threshold."
+                },
+                "kmerfinder_min_query_coverage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.0,
+                    "description": "Minimum KmerFinder query coverage percentage for INPHARED reference selection. Default 0 retains the first ranked hit; this is not a validated species or purity threshold."
                 },
                 "reference_fasta": {
                     "type": "string",
@@ -223,6 +243,32 @@
                 }
             }
         },
+        "checkv_options": {
+            "title": "CheckV options",
+            "type": "object",
+            "description": "Optional viral assembly quality assessment",
+            "fa_icon": "fas fa-virus",
+            "properties": {
+                "checkv_db": {
+                    "type": ["string", "null"],
+                    "description": "Existing unpacked CheckV database root containing genome_db and hmm_db."
+                },
+                "checkv_db_download": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Explicitly download CheckV's current database and build its DIAMOND index. Mutually exclusive with checkv_db."
+                },
+                "checkv_db_version": {
+                    "type": ["string", "null"],
+                    "description": "Database release label (for example v1.5). Required unless the root directory is named checkv-db-v<version>."
+                },
+                "skip_checkv": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip CheckV. Set false to enable the optional viral QC branch; existing bacterial defaults remain unchanged."
+                }
+            }
+        },
         "busco_options": {
             "title": "BUSCO options",
             "type": "object",
@@ -284,7 +330,21 @@
                     "type": "string",
                     "default": "prokka",
                     "description": "The annotation method to annotate the final assembly.",
-                    "enum": ["prokka", "bakta", "dfast", "liftoff"]
+                    "enum": ["prokka", "bakta", "dfast", "liftoff", "pharokka"]
+                },
+                "pharokka_db": {
+                    "type": ["string", "null"],
+                    "description": "Unpacked Pharokka 1.8.0 database root for Pharokka 1.9.1, including VERSION_1_8_0."
+                },
+                "pharokka_db_download": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Explicitly prepare the pinned Pharokka 1.8.0 database. Mutually exclusive with pharokka_db."
+                },
+                "pharokka_args": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Additional Pharokka arguments. No genome reorientation is enabled by default."
                 },
                 "prokka_args": {
                     "type": "string",
@@ -342,7 +402,7 @@
                 "skip_annotation": {
                     "type": "boolean",
                     "fa_icon": "fas fa-forward",
-                    "description": "Skip annotating the assembly with Prokka /DFAST."
+                    "description": "Skip assembly annotation, including Pharokka and any annotation database preparation."
                 },
                 "skip_pycoqc": {
                     "type": "boolean",
@@ -534,6 +594,9 @@
         },
         {
             "$ref": "#/$defs/assembly_parameters"
+        },
+        {
+            "$ref": "#/$defs/checkv_options"
         },
         {
             "$ref": "#/$defs/busco_options"

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "PIPELINE_INITIALISATION"
-description: Pipeline-specific utility workflows for initialisation, parameter validation, completion hooks, and methods text rendering
+description: Pipeline-specific utilities for initialisation, validation, completion hooks, methods text and software version provenance
 keywords:
   - utils
   - initialisation
@@ -14,6 +14,7 @@ components:
   - utils_nextflow_pipeline
   - completionemail
   - completionsummary
+  - processversionsfromyaml
   - imnotification
 input:
   - version:

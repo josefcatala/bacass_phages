@@ -1,0 +1,50 @@
+name: FASTA_CHECKV
+description: Assess each final viral assembly independently with CheckV and record database provenance
+keywords:
+  - checkv
+  - phage
+  - quality
+  - database
+components:
+  - checkv/endtoend
+  - checkv/downloaddatabase
+  - gunzip
+input:
+  - assemblies:
+      type: file
+      description: "Channel of tuples: [meta, assembly FASTA], optionally gzipped."
+  - db_path:
+      type: string
+      description: Existing unpacked database root, or null when downloading explicitly.
+  - download_db:
+      type: boolean
+      description: Download the current official database only when explicitly true.
+  - db_version:
+      type: string
+      description: Release label, or null to infer from a checkv-db-v<version> directory name.
+output:
+  - quality_summary:
+      type: file
+      description: "[meta, quality_summary.tsv], retaining assembly metadata."
+  - completeness:
+      type: file
+      description: "[meta, completeness.tsv], retaining per-contig estimates."
+  - contamination:
+      type: file
+      description: "[meta, contamination.tsv]."
+  - complete_genomes:
+      type: file
+      description: "[meta, complete_genomes.tsv]."
+  - proviruses:
+      type: file
+      description: "[meta, proviruses.fna], a separate derived product."
+  - viruses:
+      type: file
+      description: "[meta, viruses.fna], a separate derived product."
+  - database_info:
+      type: file
+      description: Database release, acquisition source and metadata table SHA-256 values as JSON.
+authors:
+  - "@josefcatala"
+maintainers:
+  - "@josefcatala"

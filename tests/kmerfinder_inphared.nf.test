@@ -1,0 +1,144 @@
+nextflow_workflow {
+    name "Real INPHARED index, classification, local references and reporting"
+    script "../tests/kmerfinder_inphared.nf"
+    workflow "INPHARED_REPORT"
+    tag "inphared"
+
+    test("paired FASTQ reads recover their local nucleotide reference") {
+        setup {
+            def target = new File("$outputDir/paired-unicycler.fna")
+            target.parentFile.mkdirs()
+            target.text = new File("$projectDir/tests/fixtures/inphared/query.fna").text
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                kmerfinder_db_type = 'inphared'
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'paired', sample:'paired'], [file('$projectDir/tests/fixtures/inphared/reads_1.fastq'), file('$projectDir/tests/fixtures/inphared/reads_2.fastq')]])
+                input[1] = Channel.of([[id:'paired-unicycler', sample:'paired', assembler:'unicycler'], file('$outputDir/paired-unicycler.fna')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.consensus_byrefseq.size() == 1
+            assert workflow.out.consensus_byrefseq[0][0].id == 'SYNTHA.1'
+            def status = new groovy.json.JsonSlurper().parseText(file(workflow.out.status[0][1]).text)
+            assert status.selected && status.accession == 'SYNTHA.1'
+            assert file(workflow.out.report[0]).exists()
+        }
+    }
+
+    test("one database serves several samples and only matched samples receive a local reference") {
+        setup {
+            ['sample1-unicycler-medaka', 'sample2-flye', 'sample3-unicycler'].each { id ->
+                def target = new File("$outputDir/${id}.fna")
+                target.parentFile.mkdirs()
+                target.text = new File("$projectDir/tests/fixtures/inphared/query.fna").text
+            }
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                kmerfinder_db_type = 'inphared'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1', sample:'sample1'], [file('$projectDir/tests/fixtures/inphared/query.fna')]],
+                    [[id:'sample2', sample:'sample2'], [file('$projectDir/tests/fixtures/inphared/query.fna')]],
+                    [[id:'sample3', sample:'sample3'], [file('$projectDir/tests/fixtures/inphared/nohit.fna')]]
+                )
+                input[1] = Channel.of(
+                    [[id:'sample1-unicycler-medaka', sample:'sample1', assembler:'unicycler', polish:'medaka'], file('$outputDir/sample1-unicycler-medaka.fna')],
+                    [[id:'sample2-flye', sample:'sample2', assembler:'flye'], file('$outputDir/sample2-flye.fna')],
+                    [[id:'sample3-unicycler', sample:'sample3', assembler:'unicycler'], file('$outputDir/sample3-unicycler.fna')]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(workflow.out.versions).match()
+            assert file(workflow.out.versions[0]).name == 'versions.yml'
+            assert workflow.out.consensus_byrefseq.size() == 1
+            def reference = workflow.out.consensus_byrefseq[0]
+            assert reference[0].id == 'SYNTHA.1'
+            assert reference[1].collect { it.sample }.sort() == ['sample1', 'sample2']
+            assert reference[1].find { it.sample == 'sample1' }.polish == 'medaka'
+            assert reference[4] == []
+            assert file(reference[3]).text.startsWith('>SYNTHA.1 Synthetic phage A')
+            def statuses = workflow.out.status.collectEntries { meta, path ->
+                [(meta.sample): new groovy.json.JsonSlurper().parseText(file(path).text)]
+            }
+            assert statuses.sample1.selected && statuses.sample2.selected
+            assert statuses.sample3.reason == 'no_hits'
+            assert !workflow.trace.succeeded().any { it.name.contains('NCBI_DATASETS') }
+            assert workflow.trace.succeeded().count { it.name.contains('PREPARE_INPHARED_TEST_DB') } == 1
+            assert file("$outputDir/pipeline_info/kmerfinder_database.json").text.contains('synthetic-v1')
+            def html = file(workflow.out.report[0]).text
+            assert html.contains('hit reference accession (KmerFinder)')
+            assert !html.contains('hit assembly ID (KmerFinder)')
+        }
+    }
+
+    test("a real hit below the configured template coverage keeps classification and reference-free QC") {
+        setup {
+            def target = new File("$outputDir/fragment-unicycler.fna")
+            target.parentFile.mkdirs()
+            target.text = new File("$projectDir/tests/fixtures/inphared/fragment.fna").text
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                kmerfinder_db_type = 'inphared'
+                kmerfinder_min_template_coverage = 100
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'fragment', sample:'fragment'], [file('$projectDir/tests/fixtures/inphared/fragment.fna')]])
+                input[1] = Channel.of([[id:'fragment-unicycler', sample:'fragment', assembler:'unicycler'], file('$outputDir/fragment-unicycler.fna')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.consensus_byrefseq.size() == 0
+            def status = new groovy.json.JsonSlurper().parseText(file(workflow.out.status[0][1]).text)
+            assert status.reason == 'below_coverage_thresholds'
+            assert !status.selected
+            assert workflow.trace.succeeded().any { it.name.contains(':QUAST') && !it.name.contains('REFERENCE') }
+            assert !workflow.trace.succeeded().any { it.name.contains('QUAST_REFERENCE') }
+            assert file(workflow.out.report[0]).text.contains('Synthetic phage A')
+        }
+    }
+
+    test("no matches still produces the complete report without a reference task") {
+        setup {
+            def target = new File("$outputDir/novel-flye.fna")
+            target.parentFile.mkdirs()
+            target.text = new File("$projectDir/tests/fixtures/inphared/nohit.fna").text
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                kmerfinder_db_type = 'inphared'
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'novel', sample:'novel'], [file('$projectDir/tests/fixtures/inphared/nohit.fna')]])
+                input[1] = Channel.of([[id:'novel-flye', sample:'novel', assembler:'flye'], file('$outputDir/novel-flye.fna')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.consensus_byrefseq.size() == 0
+            assert !workflow.trace.succeeded().any { it.name.contains('QUAST_REFERENCE') }
+            assert file(workflow.out.report[0]).exists()
+        }
+    }
+}

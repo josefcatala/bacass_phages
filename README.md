@@ -47,6 +47,29 @@ The pipeline can then perform long read assembly utilizing [Unicycler](https://g
 
 For users specifying both short read and long read (NanoPore) data, the pipeline can perform a hybrid assembly approach utilizing [Unicycler](https://github.com/rrwick/Unicycler) (short read assembly followed by gap closing with long reads) or [Dragonflye](https://github.com/rpetit3/dragonflye) (long read assembly followed by polishing with short reads), taking the full set of information from short reads and long reads into account.
 
+### Phage fork: optional CheckV assessment
+
+This fork adds an opt-in CheckV branch for viral assembly quality assessment.
+Enable it with `--skip_checkv false --checkv_db /path/to/checkv-db-v1.5`.
+CheckV preserves each assembly and runs independently of QUAST, BUSCO and
+annotation. The original bacterial defaults are retained during this first
+integration increment. See [CheckV usage](docs/usage.md#checkv-viral-assembly-quality)
+and [outputs](docs/output.md#checkv-viral-quality-assessment).
+
+Phage annotation is available with `--annotation_tool pharokka` and a compatible
+`--pharokka_db`. It runs independently of CheckV and preserves complete annotation
+directories, including GenBank, GFF, CDS FASTAs and logs. See
+[Pharokka usage](docs/usage.md#pharokka-phage-annotation).
+
+KmerFinder can use a locally prepared INPHARED phage database with
+`--kmerfinder_db_type inphared`. This mode selects references per sample from
+the indexed FASTA and compares accepted references with assemblies using QUAST.
+See [preparation and parameters](docs/usage.md#kmerfinder-with-inphared-phage-references).
+The planned full database release is recorded as **14Apr2025**, `excluding_refseq`;
+see the [reproducible database preparation guide](docs/inphared_database.md).
+The initial integration has been tested with synthetic sequences and the real
+pinned tools; evaluation against a complete INPHARED release is still pending.
+
 ### Assembly QC and annotation
 
 In all cases, the assembly is assessed using [QUAST](http://bioinf.spbau.ru/quast) and [BUSCO](https://busco.ezlab.org/). The resulting bacterial assembly is furthermore annotated using [Prokka](https://github.com/tseemann/prokka), [Bakta](https://github.com/oschwengers/bakta) or [DFAST](https://github.com/nigyta/dfast_core).

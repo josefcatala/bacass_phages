@@ -1,0 +1,87 @@
+{
+    "source": "https://github.com/amillard/INPHARED2",
+    "official_code_commit": "09ed8d86dd36485289ebd6ab45492534faae4f5f",
+    "declared_release": "29Nov2026",
+    "installation_root": "/home/egbiosca/Databases/inphared",
+    "status": "ncbi_snapshot_complete_kmerfinder_quast_mash_technically_validated",
+    "release_files": {
+        "metadata": "https://s3.climb.ac.uk/millardlab-inphared/releases/29Nov2026/29Nov2026_data.tsv",
+        "metadata_excluding_refseq": "https://s3.climb.ac.uk/millardlab-inphared/releases/29Nov2026/29Nov2026_data_excluding_refseq.tsv",
+        "mash": "https://s3.climb.ac.uk/millardlab-inphared/releases/29Nov2026/29Nov2026_genomes.fa.msh",
+        "availability": "connection timeout during check on 2026-12-19; not downloaded"
+    },
+    "official_genomes": {
+        "base_url": "https://s3.climb.ac.uk/millardlab-inphared/GenomesDB",
+        "filename_pattern": "{accession}.fna",
+        "release_scoped_url": false,
+        "availability": "connection timeout during check on 2026-12-19"
+    },
+    "validated_metadata_snapshot": {
+        "source_page": "https://phagebank.uk/inphared2/",
+        "export_parameter": "export=inphared2_tsv",
+        "filename": "phagebank_2026-12-19_data.tsv",
+        "sha256": "ae6d88ace191bbe65ba92bde0875c1ed49977d11582a3b0708b716be270eb2f5",
+        "records": 38053,
+        "fields": 25,
+        "versioned_accessions": 0,
+        "excluding_refseq_records": 32432,
+        "excluding_refseq_rule": "Remove Accession values starting NC_, as in the pinned official is_refseq function",
+        "official_s3_release_file_identity": "unverified; this is a separately preserved export of all PhageBank rows and selected web fields"
+    },
+    "pilot": {
+        "scope": "single-genome technical compatibility test; not a full database or biological benchmark",
+        "metadata_accession": "NC_001604",
+        "sequence_accession_version": "NC_001604.1",
+        "sequence_source": "NCBI nuccore",
+        "official_release_sequence_identity": "unverified",
+        "validated_components": ["KMA", "KmerFinder", "local reference extraction", "QUAST", "MASH"],
+        "mash_pipeline_integration": "not implemented"
+    },
+    "ncbi_snapshot": {
+        "label": "INPHARED2-29Nov2026-excluding_refseq-NCBI-2026-12-19",
+        "directory": "/home/egbiosca/Databases/inphared/ncbi-2026-12-19_inphared2-29Nov2026_excluding-refseq",
+        "started_utc": "2026-12-19T14:05:17.806688+00:00",
+        "completed_utc": "2026-12-19T14:17:30.074442+00:00",
+        "sequence_provider": "NCBI nuccore",
+        "records": 32432,
+        "missing_accessions": 0,
+        "length_differences_from_metadata": 25,
+        "official_release_sequence_identity": "unverified; independently acquired NCBI snapshot",
+        "files": {
+            "genomes.fna": {
+                "sha256": "63219e1b74393bf23ba6770470f307d903b8f92c85e663d8dec0bc7e1a652418",
+                "bytes": 2192854718
+            },
+            "metadata.tsv": {
+                "sha256": "0e941252079e63da17ad20a4b8f7eb65e48e01f909ab15ca57be4ffd0abc2625",
+                "bytes": 18102356
+            },
+            "accessions.tsv": {
+                "sha256": "2c37f5839bfa1fe5fa247f67f75a5fc29e690eb0c0a8ae2bde034f433270f4a3",
+                "bytes": 4869955
+            }
+        },
+        "manifest_sha256": "fd61838f820239d8ca6ed9a6d0b4dd858fda39dd562c7870c68f9f7286db77c1",
+        "kmerfinder_manifest_sha256": "c1b5eef00303eb17d79e1839d32175f763f95c9d22b7faf7a11346311bd4797b",
+        "mash_manifest_sha256": "e9deb297ab99bcd96ba822d62e5d8ddf83dbf65632b3c3f2c6f870f9c8ede1b4",
+        "validation": {
+            "scope": "Full collection installation and one included-genome technical self-comparison; not a biological benchmark",
+            "query_accession": "AB008550.1",
+            "selected_accession": "AB008550.1",
+            "query_coverage": 100.0,
+            "template_coverage": 100.0,
+            "quast_genome_fraction": 100.0,
+            "quast_mismatches_per_100kb": 0.0,
+            "quast_indels_per_100kb": 0.0,
+            "mash_self_distance": 0.0,
+            "kma_and_mash_accession_sets": "exactly match all 32432 frozen accession.version identifiers"
+        },
+        "tool_versions": {
+            "kmerfinder": "3.0.2",
+            "kma": "1.4.3",
+            "quast": "5.3.0",
+            "mash": "2.3"
+        },
+        "mash_pipeline_integration": "not implemented; standalone sketch and compatibility validated"
+    }
+}

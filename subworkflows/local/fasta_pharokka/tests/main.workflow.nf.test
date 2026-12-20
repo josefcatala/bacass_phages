@@ -1,0 +1,87 @@
+nextflow_workflow {
+    name "Pharokka database routing and complete annotation outputs"
+    script "../main.nf"
+    workflow "FASTA_PHAROKKA"
+    tag "pharokka"
+
+    test("local database is reused and complete outputs retain assembly identity - stub") {
+        options "-stub-run"
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-short-unicycler', sample:'sample1', assembler:'unicycler', assembly_type:'short'], file('$projectDir/tests/fixtures/checkv/assembly.fna')],
+                    [[id:'sample1-short-megahit', sample:'sample1', assembler:'megahit', assembly_type:'short'], file('$projectDir/tests/fixtures/checkv/assembly.fna.gz')],
+                    [[id:'sample2-hybrid-dragonflye-medaka', sample:'sample2', assembler:'dragonflye', assembly_type:'hybrid', polish:'medaka'], file('$projectDir/tests/fixtures/checkv/assembly.fna')]
+                )
+                input[1] = '$projectDir/tests/fixtures/pharokka/db'
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def rows = workflow.out.results
+            assert rows.size() == 3
+            assert rows.collect { it[0].id }.sort() == ['sample1-short-megahit', 'sample1-short-unicycler', 'sample2-hybrid-dragonflye-medaka']
+            assert rows.find { it[0].sample == 'sample2' }[0].polish == 'medaka'
+            assert !workflow.trace.succeeded().any { it.name.contains('INSTALLDATABASES') }
+            assert workflow.out.cds_annotations.size() == 3
+            assert workflow.out.genome_stats.size() == 3
+            def manifest = new groovy.json.JsonSlurper().parseText(file(workflow.out.database_info[0]).text)
+            assert manifest.release == '1.8.0'
+            assert manifest.metadata_sha256.size() == 2
+            rows.each { row ->
+                def dir = "$outputDir/annotation/pharokka/${row[0].id}_pharokka"
+                assert file("${dir}/${row[0].id}.gbk").exists()
+                assert file("${dir}/${row[0].id}.gff").exists()
+                assert file("${dir}/phanotate.faa").exists()
+                assert file("${dir}/phanotate.ffn").exists()
+                assert file("${dir}/${row[0].id}.log").exists()
+                assert !file("${dir}/${row[0].id}_genome_terminase_reoriented.fasta").exists()
+            }
+        }
+    }
+
+    test("explicit database installation uses the current release stub - stub") {
+        options "-stub-run"
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'download-test', sample:'sample', assembler:'flye'], file('$projectDir/tests/fixtures/checkv/assembly.fna')])
+                input[1] = null
+                input[2] = true
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.results.size() == 1
+            assert workflow.trace.succeeded().count { it.name.contains('INSTALLDATABASES') } == 1
+            def manifest = new groovy.json.JsonSlurper().parseText(file(workflow.out.database_info[0]).text)
+            assert manifest.acquisition == 'install_databases.py'
+            assert manifest.release == '1.8.0'
+            assert file("$outputDir/databases/pharokka/pharokka_db/VERSION_1_8_0").exists()
+        }
+    }
+
+    test("old or incomplete database fails before annotation") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = '$projectDir/tests/fixtures/checkv/db'
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assert !workflow.success
+            assert "${workflow.stdout}${workflow.stderr}".contains('Invalid Pharokka 1.8.0 database')
+            assert "${workflow.stdout}${workflow.stderr}".contains('VERSION_1_8_0')
+        }
+    }
+}
