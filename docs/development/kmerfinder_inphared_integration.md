@@ -2,6 +2,35 @@
 
 Fecha: 19 de diciembre de 2026. Rama: `feature/kmerfinder-phages`.
 
+## Primera tarea al retomar el desarrollo
+
+- [ ] Corregir el aviso redundante de `.first()` al validar la base INPHARED.
+
+El aviso aparece en `subworkflows/local/reads_kmerfinder_inphared/main.nf`, donde
+se aplica `.first()` después de validar la base:
+
+```text
+The operator `first` is useless when applied to a value channel which returns a single value by definition
+```
+
+Lo introdujimos en el commit `654bf36` al integrar INPHARED; no procede del
+repositorio original.
+
+El pipeline principal entrega la base mediante `channel.value(...)`, por lo que
+ese `.first()` es redundante. Las pruebas nativas la reciben desde la salida de
+un proceso; hay que comprobar su tipo efectivo antes de ajustar la conversión,
+porque una salida de proceso también puede ser un canal valor. Mantener el
+contrato de una única base reutilizable: todas las muestras deben poder acceder
+a ella, sin limitar la búsqueda a la primera muestra.
+
+La corrección debe eliminar el aviso en la ruta real y conservar las cuatro
+pruebas de `tests/kmerfinder_inphared.nf.test`, especialmente la que usa varias
+muestras con una única base. El aviso actual no altera los resultados ni exige
+interrumpir los análisis en curso. Esta tarea queda pendiente; no se ha aplicado
+ninguna corrección al código del pipeline.
+
+## Contexto del incremento inicial
+
 Este incremento implementa la opción INPHARED elegida por el usuario tras el
 [estudio de alternativas](kmerfinder_phage_database_options.md). La configuración
 bacteriana sigue siendo la predeterminada. Se han usado herramientas reales con
@@ -151,7 +180,44 @@ y hashes están archivados fuera de Git. La [guía](../inphared_database.md) exp
 adquisición, reanudación, reconstrucción y uso. El registro reproducible está en
 [assets/inphared2_release.json](../../assets/inphared2_release.json).
 
-## Pendiente de evaluar con datos reales
+## Validación con tres fagos, 20 de diciembre de 2026
+
+Se revisó en modo lectura la ejecución `pharokka7b`, realizada por el usuario con
+lecturas largas de `8BA`, `4AA` y `14B`, submuestreo Rasusa y los siete
+ensambladores compatibles: Autocycler, Canu, Dragonflye, Flye, Miniasm, Raven y
+Unicycler. Los resultados y tareas se conservan en:
+
+- `/home/jfcatala/Proyectos/fagos/20261215_test_v2.7.0_BORRAR/resultados_fagos20250409_pharokka7b`.
+- `/home/jfcatala/Proyectos/fagos/20261215_test_v2.7.0_BORRAR/work_fagos20250409_pharokka7b`.
+- Traza: `pipeline_info/execution_trace_2026-12-20_07-47-25.txt`.
+- Parámetros: `pipeline_info/params_2026-12-20_07-47-30.json`.
+
+La ejecución terminó con **339 tareas completadas, cero fallos, cero tareas
+ignoradas y cero tareas recuperadas de caché**. El aviso de `.first()` apareció,
+pero no se observó pérdida de muestras ni asignación cruzada de referencias:
+
+Las coberturas de la tabla son las de KmerFinder.
+
+| Muestra | Referencia | Consulta (%) | Plantilla (%) | Ensamblajes QUAST |
+| ------- | ---------- | ------------ | ------------- | ----------------- |
+| 8BA     | PZ019800.1 | 65,00        | 100,00        | 7                 |
+| 4AA     | PZ019799.1 | 65,26        | 99,65         | 7                 |
+| 14B     | PZ019802.1 | 68,04        | 99,73         | 7                 |
+
+Se contrastaron las tres tareas de KmerFinder y las tres extracciones de
+referencia con sus comandos y enlaces de `work`: cada muestra usó sus propias
+lecturas Rasusa y la misma instalación INPHARED2/NCBI. Los hashes de los tres
+FASTA publicados coinciden con sus JSON de selección. Cada tarea QUAST por
+referencia recibió exclusivamente los siete ensamblajes de la muestra asociada.
+MultiQC contiene las tres filas de muestra, las tres accesiones seleccionadas y
+las 21 filas de comparación de ensamblajes.
+
+Esta comprobación valida el recorrido completo para estas tres muestras y esta
+configuración. No demuestra equivalencia entre todos los ensambladores ni cubre
+los modos de lecturas cortas, híbridas o `auto`. La corrección del aviso sigue
+siendo la primera tarea pendiente; no se ha modificado el código para eliminarlo.
+
+## Pendiente de ampliar con datos reales
 
 - Recuperar los FASTA oficiales fechados de INPHARED2 cuando estén accesibles
   y comparar su identidad con esta instantánea independiente. Medir de forma
