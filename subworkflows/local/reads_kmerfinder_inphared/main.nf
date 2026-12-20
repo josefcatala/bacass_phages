@@ -23,13 +23,13 @@ workflow READS_KMERFINDER_INPHARED {
     take:
     reads
     assemblies
-    database
+    database // value channel: one prepared database shared by all samples
 
     main:
     ch_database = database.map { db ->
         validateInpharedDatabase(db)
         db
-    }.first()
+    }
     ch_database_info = ch_database.map { db ->
         groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(
             validateInpharedDatabase(db) + [validation_scope: 'layout at startup; reference index and selected FASTA record hashes at extraction']

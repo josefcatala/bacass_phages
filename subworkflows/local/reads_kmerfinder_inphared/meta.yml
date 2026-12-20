@@ -18,7 +18,7 @@ input:
       description: "Channel of [meta, final FASTA] tuples, matched through meta.sample."
   - database:
       type: directory
-      description: Channel containing one local directory prepared by kmerfinder_inphared.py.
+      description: Value channel containing one local directory prepared by kmerfinder_inphared.py, reusable by all samples.
 output:
   - summary_yaml:
       type: file

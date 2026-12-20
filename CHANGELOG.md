@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provenance metadata and separate publication of viral QC results.
 - Synthetic stub and parameter validation tests for the CheckV integration.
 
+### Fixed
+
+- Remove the redundant `first()` operator from the INPHARED database value
+  channel, eliminating the Nextflow warning while retaining one reusable database
+  for all samples. Regression checks cover multiple samples and warning-free
+  execution through both the native workflow and the main pipeline.
+
 The inherited bacterial defaults are retained; enable CheckV with `--skip_checkv false`.
 
 ## v2.7.0 nf-core/bacass - "Scarlet Brass Nautilus" (2026/10/27)

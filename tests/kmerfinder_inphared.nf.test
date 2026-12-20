@@ -24,6 +24,7 @@ nextflow_workflow {
         }
         then {
             assert workflow.success
+            assert !"${workflow.stdout}${workflow.stderr}".contains('The operator `first` is useless')
             assert workflow.out.consensus_byrefseq.size() == 1
             assert workflow.out.consensus_byrefseq[0][0].id == 'SYNTHA.1'
             def status = new groovy.json.JsonSlurper().parseText(file(workflow.out.status[0][1]).text)
@@ -62,6 +63,7 @@ nextflow_workflow {
         }
         then {
             assert workflow.success
+            assert !"${workflow.stdout}${workflow.stderr}".contains('The operator `first` is useless')
             assert snapshot(workflow.out.versions).match()
             assert file(workflow.out.versions[0]).name == 'versions.yml'
             assert workflow.out.consensus_byrefseq.size() == 1
@@ -74,6 +76,9 @@ nextflow_workflow {
             def statuses = workflow.out.status.collectEntries { meta, path ->
                 [(meta.sample): new groovy.json.JsonSlurper().parseText(file(path).text)]
             }
+            assert statuses.keySet() == ['sample1', 'sample2', 'sample3'] as Set
+            assert workflow.trace.succeeded().count { it.name.contains(':KMERFINDER_KMERFINDER') } == 3
+            assert workflow.trace.succeeded().count { it.name.contains(':KMERFINDER_INPHARED_REFERENCE') } == 3
             assert statuses.sample1.selected && statuses.sample2.selected
             assert statuses.sample3.reason == 'no_hits'
             assert !workflow.trace.succeeded().any { it.name.contains('NCBI_DATASETS') }
@@ -106,6 +111,7 @@ nextflow_workflow {
         }
         then {
             assert workflow.success
+            assert !"${workflow.stdout}${workflow.stderr}".contains('The operator `first` is useless')
             assert workflow.out.consensus_byrefseq.size() == 0
             def status = new groovy.json.JsonSlurper().parseText(file(workflow.out.status[0][1]).text)
             assert status.reason == 'below_coverage_thresholds'
@@ -136,6 +142,7 @@ nextflow_workflow {
         }
         then {
             assert workflow.success
+            assert !"${workflow.stdout}${workflow.stderr}".contains('The operator `first` is useless')
             assert workflow.out.consensus_byrefseq.size() == 0
             assert !workflow.trace.succeeded().any { it.name.contains('QUAST_REFERENCE') }
             assert file(workflow.out.report[0]).exists()

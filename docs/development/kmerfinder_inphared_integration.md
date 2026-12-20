@@ -2,12 +2,12 @@
 
 Fecha: 19 de diciembre de 2026. Rama: `feature/kmerfinder-phages`.
 
-## Primera tarea al retomar el desarrollo
+## Corrección del aviso de `.first()`, 20 de diciembre de 2026
 
-- [ ] Corregir el aviso redundante de `.first()` al validar la base INPHARED.
+- [x] Corregir el aviso redundante de `.first()` al validar la base INPHARED.
 
-El aviso aparece en `subworkflows/local/reads_kmerfinder_inphared/main.nf`, donde
-se aplica `.first()` después de validar la base:
+El aviso se originaba en `subworkflows/local/reads_kmerfinder_inphared/main.nf`,
+donde se aplicaba `.first()` después de validar la base:
 
 ```text
 The operator `first` is useless when applied to a value channel which returns a single value by definition
@@ -16,18 +16,28 @@ The operator `first` is useless when applied to a value channel which returns a 
 Lo introdujimos en el commit `654bf36` al integrar INPHARED; no procede del
 repositorio original.
 
-El pipeline principal entrega la base mediante `channel.value(...)`, por lo que
-ese `.first()` es redundante. Las pruebas nativas la reciben desde la salida de
-un proceso; hay que comprobar su tipo efectivo antes de ajustar la conversión,
-porque una salida de proceso también puede ser un canal valor. Mantener el
-contrato de una única base reutilizable: todas las muestras deben poder acceder
-a ella, sin limitar la búsqueda a la primera muestra.
+El pipeline principal entrega la base mediante `channel.value(...)`. Las pruebas
+nativas también reciben un canal valor: el proceso que prepara la base se invoca
+con dos entradas de tipo valor, y los logs anteriores confirmaban el mismo aviso.
+Se elimina únicamente el `.first()` redundante; `map` conserva el canal valor y
+la validación de la base. No se añade otra conversión en las pruebas.
 
-La corrección debe eliminar el aviso en la ruta real y conservar las cuatro
-pruebas de `tests/kmerfinder_inphared.nf.test`, especialmente la que usa varias
-muestras con una única base. El aviso actual no altera los resultados ni exige
-interrumpir los análisis en curso. Esta tarea queda pendiente; no se ha aplicado
-ninguna corrección al código del pipeline.
+La entrada `database` queda documentada como un canal valor con una única base
+reutilizable por todas las muestras. Las cuatro pruebas nativas comprueban la
+ausencia del aviso; la de varias muestras exige tres búsquedas y tres estados de
+selección independientes, incluyendo una muestra sin hit. La prueba del pipeline
+principal comprueba también la ausencia del aviso con su `channel.value(...)`.
+
+Validación de la corrección en `fix/inphared-value-channel`: **ocho pruebas
+nf-test correctas** con Nextflow 26.10.8 y Singularity: cuatro pruebas nativas,
+tres del pipeline principal y una de compatibilidad bacteriana. Pasan también
+los controles de formato y Nextflow Lint. Comando utilizado:
+
+```bash
+nf-test test tests/kmerfinder_inphared.nf.test \
+    tests/kmerfinder_inphared_pipeline.nf.test \
+    tests/kmerfinder_bacteria_compat.nf.test --ci --profile +singularity
+```
 
 ## Contexto del incremento inicial
 
@@ -214,8 +224,9 @@ las 21 filas de comparación de ensamblajes.
 
 Esta comprobación valida el recorrido completo para estas tres muestras y esta
 configuración. No demuestra equivalencia entre todos los ensambladores ni cubre
-los modos de lecturas cortas, híbridas o `auto`. La corrección del aviso sigue
-siendo la primera tarea pendiente; no se ha modificado el código para eliminarlo.
+los modos de lecturas cortas, híbridas o `auto`. Esta ejecución es la referencia
+anterior a la corrección del aviso descrita al principio del documento; sus
+resultados y su directorio de trabajo se conservan sin cambios.
 
 ## Pendiente de ampliar con datos reales
 

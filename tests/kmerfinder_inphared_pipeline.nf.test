@@ -35,6 +35,7 @@ nextflow_pipeline {
         }
         then {
             assert workflow.success
+            assert !"${workflow.stdout}${workflow.stderr}".contains('The operator `first` is useless')
             def tasks = workflow.trace.succeeded().collect { it.name }
             assert tasks.any { it.contains('READS_KMERFINDER_INPHARED:KMERFINDER_KMERFINDER') }
             assert tasks.any { it.contains('KMERFINDER_INPHARED_REFERENCE') }
