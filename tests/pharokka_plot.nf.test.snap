@@ -1,0 +1,15 @@
+{
+    "multiple assemblies and contigs retain original annotations and emit PNG SVG": {
+        "content": [
+            [
+                "versions.yml:md5,ee7ba52fa571a8039625608a84d048a1",
+                "versions.yml:md5,ee7ba52fa571a8039625608a84d048a1"
+            ]
+        ],
+        "timestamp": "2026-12-21T16:57:38.448998461",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.8"
+        }
+    }
+}

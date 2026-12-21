@@ -379,6 +379,29 @@
                 "liftoff_ref_from_kmerfinder": {
                     "type": "boolean",
                     "description": "Use the reference files (.fasta, .gff) from kmerfinder step for LIFTOFF."
+                },
+                "pharokka_plot": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Generate native PNG/SVG genome maps from Pharokka GenBank. Ignored when skip_annotation is enabled."
+                },
+                "pharokka_plot_dpi": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 1,
+                    "description": "PNG resolution for Pharokka maps."
+                },
+                "pharokka_plot_annotations": {
+                    "type": "number",
+                    "default": 1.0,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Native fraction of eligible CDS labels in Pharokka maps."
+                },
+                "pharokka_plot_args": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Native styling flags: --title_size, --label_size, --interval, --truncate and --remove_other_features_labels."
                 }
             }
         },

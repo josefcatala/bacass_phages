@@ -238,6 +238,9 @@ def softwareVersionsWithCommitToYAML(ch_versions) {
 
 // Check and validate pipeline parameters
 def validateInputParameters() {
+    if (params.pharokka_plot && !params.skip_annotation && params.annotation_tool != 'pharokka') {
+        error("'--pharokka_plot' requires '--annotation_tool pharokka'.")
+    }
     if (!params.skip_annotation && params.annotation_tool == 'pharokka') {
         if (params.pharokka_db && params.pharokka_db_download) {
             error("Use either '--pharokka_db' or '--pharokka_db_download', not both.")

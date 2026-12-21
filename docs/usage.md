@@ -6,6 +6,9 @@
 
 ## Introduction
 
+For optional maps of existing Pharokka annotation, see
+[Pharokka Plot parameters and usage](pharokka_plot.md).
+
 You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated or tab-separated file with 6 columns, and a header row as shown in the examples below.
 
 ```bash

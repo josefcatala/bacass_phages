@@ -32,6 +32,7 @@ nextflow_pipeline {
             assert file("$outputDir/annotation/pharokka/sample1-unicycler_pharokka/sample1-unicycler.gbk").exists()
             assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
             assert !workflow.trace.succeeded().any { it.name.contains('CHECKV') || it.name.contains(':PROKKA') }
+            assert !workflow.trace.succeeded().any { it.name.contains(':PHAROKKA_PLOT') }
             assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] }).match()
         }
     }

@@ -1,5 +1,9 @@
 # nf-core/bacass: Output
 
+Optional Pharokka genome maps are published under
+`annotation/plots/pharokka/<assembly-id>/`, with PNG/SVG per plotted contig and
+contig/provenance tables. See [Pharokka Plot](pharokka_plot.md).
+
 ## Introduction
 
 This document describes the output produced by the pipeline. Most of the plots are taken from the MultiQC report, which summarises results at the end of the pipeline.

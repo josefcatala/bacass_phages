@@ -1,0 +1,96 @@
+nextflow_pipeline {
+    name "Pharokka Plot optional routing"
+    script "../main.nf"
+    tag "pharokka_plot"
+
+    test("plotting follows Pharokka with CheckV and taxonomy omitted - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = true
+                annotation_tool = 'pharokka'
+                pharokka_db = "$projectDir/tests/fixtures/pharokka/db"
+                pharokka_plot = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().count { it.name.contains(':PHAROKKA_PLOT') } == 1
+            assert file("$outputDir/annotation/pharokka/sample1-unicycler_pharokka/sample1-unicycler.gbk").exists()
+            assert file("$outputDir/annotation/plots/pharokka/sample1-unicycler/contig_00001.svg").exists()
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] }).match()
+        }
+    }
+
+    test("skip_annotation suppresses plotting and database preparation - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = true
+                annotation_tool = 'pharokka'
+                pharokka_plot = true
+                skip_annotation = true
+                pharokka_db = '/absent-test-database'
+            }
+        }
+        then {
+            assert workflow.success
+            assert !workflow.trace.succeeded().any { it.name.contains('PHAROKKA') }
+            assert !file("$outputDir/annotation/plots").exists()
+        }
+    }
+
+    test("plotting with a different annotation tool is rejected before analysis") {
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/checkv/reads.fastq.gz\tNA\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_checkv = true
+                annotation_tool = 'prokka'
+                pharokka_plot = true
+            }
+        }
+        then {
+            assert workflow.failed
+            assert "${workflow.stdout}${workflow.stderr}".contains("'--pharokka_plot' requires '--annotation_tool pharokka'")
+        }
+    }
+}

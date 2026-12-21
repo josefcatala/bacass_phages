@@ -10,9 +10,13 @@
 
 ## Pipeline tools
 
-- [Pharokka](https://doi.org/10.1093/bioadv/vbac094)
+- [pyCirclize](https://github.com/moshi4/pyCirclize)
 
-  > Bouras G et al. Pharokka: a fast scalable bacteriophage annotation tool. Bioinformatics Advances (2023). doi: 10.1093/bioadv/vbac094.
+  > pyCirclize: Circular visualization in Python. Used by the native Pharokka genome plotter; the installed version is recorded in plotting provenance.
+
+- [Pharokka](https://doi.org/10.1093/bioinformatics/btac776)
+
+  > Bouras G et al. Pharokka: a fast scalable bacteriophage annotation tool. Bioinformatics 39(1) (2023), btac776. doi: 10.1093/bioinformatics/btac776.
 
 - [CheckV](https://doi.org/10.1038/s41587-020-00774-7)
 

@@ -61,6 +61,10 @@ Phage annotation is available with `--annotation_tool pharokka` and a compatible
 directories, including GenBank, GFF, CDS FASTAs and logs. See
 [Pharokka usage](docs/usage.md#pharokka-phage-annotation).
 
+Optional genome maps can be generated with `pharokka_plot: true` using existing
+Pharokka GenBank outputs, with a PNG/SVG pair per annotated contig. See the
+[plotting guide](docs/pharokka_plot.md) for parameters and limitations.
+
 KmerFinder can use a locally prepared INPHARED phage database with
 `--kmerfinder_db_type inphared`. This mode selects references per sample from
 the indexed FASTA and compares accepted references with assemblies using QUAST.

@@ -1,0 +1,56 @@
+name: pharokka_plot
+description: Render existing Pharokka GenBank annotations with the native multiplotter, retaining per-contig provenance.
+keywords:
+  - phage
+  - annotation
+  - visualization
+tools:
+  - pharokka:
+      description: Fast prokaryotic viral genome annotation and plotting.
+      homepage: https://github.com/gbouras13/pharokka
+      documentation: https://pharokka.readthedocs.io/en/latest/plotting/
+      licence: [MIT]
+      doi: 10.1093/bioinformatics/btac776
+input:
+  - meta:
+      type: map
+      description: Sample, assembler, polishing and assembly identity.
+  - genbank:
+      type: file
+      pattern: "*.{gbk,gb,genbank}"
+      description: Original GenBank produced by Pharokka, with sequence and features.
+  - dpi:
+      type: integer
+      description: PNG resolution.
+  - annotations:
+      type: number
+      description: Native fraction of eligible CDS labels (0 to 1); documented all-hypothetical fallback forces one label.
+output:
+  - png:
+      type: file
+      pattern: "*.png"
+      description: Native circular layout per plotted contig, without asserting circular topology.
+  - svg:
+      type: file
+      pattern: "*.svg"
+      description: Native vector representation of the same contigs.
+  - contigs:
+      type: file
+      pattern: contigs.tsv
+      description: Original contig IDs, lengths, topology, output names and skipped-record reasons.
+  - provenance:
+      type: file
+      pattern: provenance.json
+      description: Metadata, source hash, versions and effective plotting arguments.
+  - log:
+      type: file
+      pattern: plotting.log
+      description: Combined native plotting log.
+  - versions:
+      type: file
+      pattern: versions.yml
+      description: Pharokka software version.
+authors:
+  - "@jfcatala"
+maintainers:
+  - "@jfcatala"

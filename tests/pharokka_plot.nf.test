@@ -1,0 +1,84 @@
+nextflow_process {
+    name "Native Pharokka genome maps"
+    script "../modules/local/pharokka_plot/main.nf"
+    process "PHAROKKA_PLOT"
+    tag "pharokka_plot"
+
+    test("multiple assemblies and contigs retain original annotations and emit PNG SVG") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-flye-medaka',sample:'sample1',assembler:'flye',polish:'medaka'], file('$projectDir/tests/fixtures/pharokka_plot/multicontig.gbk')],
+                    [[id:'sample2-unicycler',sample:'sample2',assembler:'unicycler'], file('$projectDir/tests/fixtures/pharokka_plot/multicontig.gbk')]
+                )
+                input[1] = 60
+                input[2] = 1.0
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert process.out.png.size() == 2
+            assert process.out.svg.size() == 2
+            assert file(process.out.versions[0]).name == 'versions.yml'
+            assert snapshot(process.out.versions).match()
+            process.out.provenance.each { meta, path ->
+                def report = new groovy.json.JsonSlurper().parseText(file(path).text)
+                assert report.metadata.id == meta.id
+                assert report.source_unchanged
+                assert report.plotted_contigs == 2
+                assert report.contigs*.contig_id == ['contigA','contigB']
+                assert report.contigs*.input_topology == ['linear','circular']
+                assert report.contigs.every { it.length_bp == 12000 }
+                assert !report.reoriented
+                assert report.software.pharokka == '1.9.1'
+                def directory = file("$outputDir/annotation/plots/pharokka/${meta.id}")
+                ['contig_00001.png','contig_00002.png'].each { name -> assert new File(directory,name).bytes.encodeHex().toString().startsWith('89504e470d0a1a0a') }
+                ['contig_00001.svg','contig_00002.svg'].each { name -> assert new File(directory,name).text.contains('<svg') }
+            }
+        }
+    }
+
+    test("all-hypothetical CDS render and no-CDS contigs are recorded without invented maps") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = Channel.of([[id:'sample1-flye',sample:'sample1',assembler:'flye'], file('$projectDir/tests/fixtures/pharokka_plot/hypothetical.gbk')])
+                input[1] = 60
+                input[2] = 1.0
+                """
+            }
+        }
+        then {
+            assert process.success
+            def report = new groovy.json.JsonSlurper().parseText(file(process.out.provenance[0][1]).text)
+            assert report.plotted_contigs == 1
+            assert report.contigs[0].contig_id == 'unsafe/contig'
+            assert report.contigs[0].png == 'contig_00001.png'
+            assert report.contigs[1].status == 'skipped'
+            assert report.contigs[1].reason.contains('no CDS')
+            assert report.plotting[0].all_hypothetical_fallback
+            assert report.plotting[0].forced_hypothetical_labels == 1
+        }
+    }
+
+    test("duplicate contig IDs are rejected") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = Channel.of([[id:'duplicate'], file('$projectDir/tests/fixtures/pharokka_plot/duplicate.gbk')])
+                input[1] = 60
+                input[2] = 1.0
+                """
+            }
+        }
+        then {
+            assert process.failed
+            assert process.errorReport.contains('Duplicate contig IDs')
+        }
+    }
+}

@@ -16,6 +16,7 @@ include { DFAST                     } from '../modules/local/dfast'
 include { CUSTOM_MULTIQC            } from '../modules/local/custom/multiqc'
 include { VIRAL_MULTIQC as CHECKV_MULTIQC   } from '../modules/local/viral_multiqc'
 include { VIRAL_MULTIQC as PHAROKKA_MULTIQC } from '../modules/local/viral_multiqc'
+include { PHAROKKA_PLOT                    } from '../modules/local/pharokka_plot'
 
 //
 // MODULE: Installed directly from nf-core/modules
@@ -1003,6 +1004,14 @@ workflow BACASS {
             'pharokka'
         )
         ch_pharokka_multiqc = PHAROKKA_MULTIQC.out.multiqc.map { _meta, reports -> reports }
+        if (params.pharokka_plot) {
+            PHAROKKA_PLOT(
+                FASTA_PHAROKKA.out.results.map { meta, directory -> tuple(meta, directory.resolve("${meta.id}.gbk")) },
+                params.pharokka_plot_dpi,
+                params.pharokka_plot_annotations
+            )
+            ch_versions = ch_versions.mix(PHAROKKA_PLOT.out.versions)
+        }
     }
 
     //
