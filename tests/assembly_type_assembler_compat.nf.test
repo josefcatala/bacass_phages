@@ -102,7 +102,7 @@ nextflow_pipeline {
             assertAll(
                 { assert workflow.success },
                 { assert snapshot(
-                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] }
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['bacass_phages'] = 'v' + versions.Workflow['bacass_phages'].split(' - ', 2)[0] }
                 ).match() }
             )
         }

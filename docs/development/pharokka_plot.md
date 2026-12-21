@@ -106,3 +106,25 @@ for user validation. No annotation was repeated, database downloaded or GPU used
 The Pharokka citation DOI was corrected to `10.1093/bioinformatics/btac776` while
 adding the plotting software reference. The implementation is isolated on
 `feature/pharokka-plot`; the earlier work remains preserved in the named stash.
+
+## Follow-up: restore MultiQC name and roadmap
+
+The saved Software Versions rename and roadmap were incorporated into
+`feature/pharokka-plot`. The workflow entry is now `bacass_phages`, retaining the
+existing pipeline-version/commit format. Existing pipeline snapshots and the new
+plotting snapshot use that name; the native MultiQC reporting test checks its
+HTML table and absence of the old software name. The roadmap now distinguishes
+implemented Pharokka plotting from planned Phold work.
+
+The stash remains as a backup. Its two coverage-test changes cannot be applied
+here because those files belong to the separate `feature/genome-coverage` branch;
+they should accompany that feature when it is integrated. No coverage code or
+upstream module was added by this follow-up.
+
+Validation of the follow-up on 2026-12-21: all 11 targeted nf-test cases passed
+(4 revision-function tests, 4 real MultiQC report tests and 3 plotting pipeline
+routing tests) with Nextflow 26.10.8 and the Singularity profile. Static comparison
+confirmed that 36 existing/new test and snapshot files differ only by the
+pipeline display name; biological values were unchanged. Test logs are
+`../.bacass-phages-dev/logs/plot-stash-report-tests.log` and
+`../.bacass-phages-dev/logs/plot-stash-pipeline-tests.log`.

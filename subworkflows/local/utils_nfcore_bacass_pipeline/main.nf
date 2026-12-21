@@ -225,7 +225,7 @@ def pipelineVersionForReport(version, commit_id, project_dir) {
 
 def workflowVersionWithCommitToYAML() {
     def versions = [Workflow: [
-        (workflow.manifest.name): pipelineVersionForReport(workflow.manifest.version, workflow.commitId, projectDir),
+        bacass_phages: pipelineVersionForReport(workflow.manifest.version, workflow.commitId, projectDir),
         Nextflow: workflow.nextflow.version.toString()
     ]]
     return new org.yaml.snakeyaml.Yaml().dumpAsMap(versions).trim()

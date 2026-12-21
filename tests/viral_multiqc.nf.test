@@ -33,8 +33,8 @@ nextflow_workflow {
             def versionsStart = html.indexOf('<h2 class="mqc-module-title" id="multiqc_software_versions"')
             def versionsEnd = html.indexOf('<h2 class="mqc-module-title"', versionsStart + 1)
             def versionsSection = html.substring(versionsStart, versionsEnd < 0 ? html.length() : versionsEnd)
-            assert versionsSection.contains('nf-core/bacass')
-            assert versionsSection.contains("<td>nf-core/bacass</td><td><samp>2.7.0 - ${commit}</samp></td>")
+            assert versionsSection.contains("<td>bacass_phages</td><td><samp>2.7.0 - ${commit}</samp></td>")
+            assert !versionsSection.contains('<td>nf-core/bacass</td>')
             ['checkv_contigs', 'checkv_quality', 'pharokka_contigs', 'pharokka_functions'].each { id ->
                 assert html.contains(id)
             }

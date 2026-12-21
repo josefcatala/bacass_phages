@@ -150,6 +150,11 @@ The module-test configuration is retained there as
 
 ## Limits and next steps
 
+Pharokka genome maps are implemented on `feature/pharokka-plot`; see the
+[plotting guide](../pharokka_plot.md) and its validation record. Optional downstream
+Phold annotation remains planned in [the annotation and visualization roadmap](phold_genome_visualization_roadmap.md);
+the proposed Phold parameters and integration are not implemented or validated.
+
 The subsequent CheckV/Pharokka MultiQC integration is documented in
 [multiqc_viral_pending.md](multiqc_viral_pending.md).
 

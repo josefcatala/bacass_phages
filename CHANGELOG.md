@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   PNG/SVG per contig, source preservation, provenance and explicit no-CDS status.
 
 - Pipeline version plus Git commit in the MultiQC Software Versions entry for
-  `nf-core/bacass`, including runs from a local checkout.
+  `bacass_phages`, including runs from a local checkout.
 - Optional local INPHARED database preparation and KmerFinder mode, preserving
   sequence accessions, database provenance and local references for QUAST.
   Reference selection is per sample with configurable coverage thresholds;
