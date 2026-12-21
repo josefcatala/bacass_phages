@@ -1,0 +1,53 @@
+nextflow_workflow {
+    name "Coverage alignment flag and quality policy"
+    script "../tests/coverage_filters.nf"
+    workflow "COVERAGE_FILTERS_TEST"
+    tag "coverage"
+
+    test("secondary supplementary duplicate QC-failed and low-MAPQ records do not contribute") {
+        when {
+            params {
+                outdir = "$outputDir"
+                coverage_min_mapq = 20
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'flags',sample:'sample1',assembly_id:'sample1-flye',assembler:'flye',polish:'none',technology:'nanopore',single_end:true,coverage_read_source:'synthetic_policy_fixture',coverage_sample:'sample1',coverage_assembler:'flye',coverage_assembly:'sample1-flye'], file('$projectDir/tests/fixtures/coverage/flags.sam')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert file(workflow.out.versions[0]).name == 'versions.yml'
+            assert snapshot(workflow.out.versions).match()
+            def result = new groovy.json.JsonSlurper().parseText(file(workflow.out.report[0][1]).text)
+            assert result.summary.total_reads == 5
+            assert result.summary.mapped_reads == 4
+            assert result.summary.mapped_reads_percent == 80
+            assert result.summary.zero_coverage_bp == 1790
+            assert result.summary.max_depth == 1
+            assert Math.abs(result.summary.mean_depth - 10.0/1800) < 0.00001
+        }
+    }
+
+    test("lower MAPQ threshold includes ambiguous primary support but never secondary or supplementary records") {
+        when {
+            params {
+                outdir = "$outputDir"
+                coverage_min_mapq = 0
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'flags',sample:'sample1',assembly_id:'sample1-flye',assembler:'flye',polish:'none',technology:'nanopore',single_end:true,coverage_read_source:'synthetic_policy_fixture',coverage_sample:'sample1',coverage_assembler:'flye',coverage_assembly:'sample1-flye'], file('$projectDir/tests/fixtures/coverage/flags.sam')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def result = new groovy.json.JsonSlurper().parseText(file(workflow.out.report[0][1]).text)
+            assert result.summary.zero_coverage_bp == 1780
+            assert Math.abs(result.summary.mean_depth - 20.0/1800) < 0.00001
+            assert result.summary.mapped_reads_percent == 80
+        }
+    }
+}

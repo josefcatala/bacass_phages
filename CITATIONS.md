@@ -10,6 +10,14 @@
 
 ## Pipeline tools
 
+- [Mosdepth](https://doi.org/10.1093/bioinformatics/btx699)
+
+  > Pedersen BS, Quinlan AR. Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics. 2018;34(5):867–868. doi: 10.1093/bioinformatics/btx699.
+
+- [Matplotlib](https://doi.org/10.1109/MCSE.2007.55)
+
+  > Hunter JD. Matplotlib: A 2D Graphics Environment. Computing in Science & Engineering. 2007;9(3):90–95. doi: 10.1109/MCSE.2007.55.
+
 - [pyCirclize](https://github.com/moshi4/pyCirclize)
 
   > pyCirclize: Circular visualization in Python. Used by the native Pharokka genome plotter; the installed version is recorded in plotting provenance.

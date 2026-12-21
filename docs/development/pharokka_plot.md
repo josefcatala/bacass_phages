@@ -7,6 +7,11 @@ preserved in the stash named **pre-pharokka-plot: MultiQC display name and
 annotation roadmap**, created from `feature/genome-coverage`. No previous work
 was discarded, no branch was merged and no push was performed.
 
+Both plotting and coverage are now combined on `dev`; see the
+[integration record](dev_integration.md). The branch-specific stash notes below
+describe the earlier steps; its two coverage-test changes are also included in
+`dev`. The stash is retained only as a backup.
+
 ## Audit and plan
 
 The plan presented before implementation was to reuse existing Pharokka GenBank

@@ -93,4 +93,51 @@ nextflow_pipeline {
             assert "${workflow.stdout}${workflow.stderr}".contains("'--pharokka_plot' requires '--annotation_tool pharokka'")
         }
     }
+
+    test("coverage CheckV and Pharokka plotting share the final assembly - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/coverage/illumina_R1.fastq.gz\t${projectDir}/tests/fixtures/coverage/illumina_R2.fastq.gz\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_coverage = false
+                skip_checkv = false
+                checkv_db = "$projectDir/tests/fixtures/checkv/db"
+                checkv_db_version = 'synthetic-stub'
+                annotation_tool = 'pharokka'
+                pharokka_db = "$projectDir/tests/fixtures/pharokka/db"
+                pharokka_plot = true
+            }
+        }
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { it.name }
+            assert tasks.count { it.contains(':COVERAGE_ALIGN') } == 1
+            assert tasks.count { it.contains(':PHAROKKA_PLOT') } == 1
+            assert tasks.count { it.contains(':CHECKV_ENDTOEND') } == 1
+            assert tasks.count { it.contains(':PHAROKKA_PHAROKKA') } == 1
+            assert file("$outputDir/assembly_qc/checkv/sample1-unicycler/quality_summary.tsv").exists()
+            assert file("$outputDir/annotation/pharokka/sample1-unicycler_pharokka/sample1-unicycler.gbk").exists()
+            assert file("$outputDir/annotation/plots/pharokka/sample1-unicycler/contig_00001.svg").exists()
+            def statistics = file("$outputDir/assembly_qc/coverage/sample1/unicycler/sample1-unicycler/illumina/statistics")
+            assert statistics.listFiles().count { it.name.endsWith('.report.json') } == 1
+            def versions = file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").text
+            assert versions.contains('bacass_phages:')
+            assert versions.contains('mosdepth: 0.3.14')
+            assert versions.contains('pharokka: 1.9.1')
+            assert versions.contains('checkv: 1.0.3')
+        }
+    }
 }

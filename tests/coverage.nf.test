@@ -1,0 +1,111 @@
+nextflow_workflow {
+    name "Native genomic coverage and reporting"
+    script "../tests/coverage.nf"
+    workflow "COVERAGE_TEST"
+    tag "coverage"
+
+    test("Nanopore depth includes uncovered positions and contigs") {
+        when {
+            params {
+                outdir = "$outputDir"
+                coverage_window_size = 100
+                coverage_save_bam = false
+                coverage_multiqc_max_profiles = 1
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'sample1-flye-medaka',sample:'sample1',assembler:'flye',polish:'medaka',assembly_type:'long'], file('$projectDir/tests/fixtures/coverage/assembly.fasta.gz')])
+                input[1] = Channel.of([[sample:'sample1',technology:'nanopore',single_end:true,coverage_read_source:'porechop_before_rasusa'], file('$projectDir/tests/fixtures/coverage/nanopore.fastq.gz')])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert file(workflow.out.versions[0]).name == 'versions.yml'
+            assert snapshot(workflow.out.versions).match()
+            assert workflow.out.report.size() == 1
+            def result = new groovy.json.JsonSlurper().parseText(file(workflow.out.report[0][1]).text)
+            assert result.summary.total_reads == 2
+            assert result.summary.mapped_reads == 2
+            assert result.summary.length_bp == 1800
+            assert Math.abs(result.summary.mean_depth - 1200.0/1800) < 0.00001
+            assert result.summary.median_depth == 1
+            assert result.summary.min_depth == 0
+            assert result.summary.max_depth == 2
+            assert Math.abs(result.summary.std_depth - 2.0/3) < 0.00001
+            assert result.summary.zero_coverage_bp == 800
+            assert result.contigs.find { it.contig == 'contigZero' }.breadth_percent == 0
+            assert result.profiles[0].windows[0] == [0,100,1,0]
+            assert result.profiles[0].windows[-1] == [1400,1500,0,100]
+            assert file("$outputDir/assembly_qc/coverage/sample1/flye/sample1-flye-medaka/nanopore/plots").listFiles().size() == 4
+            assert !file("$outputDir/assembly_qc/coverage/sample1/flye/sample1-flye-medaka/nanopore/alignment").exists()
+            def html = file(workflow.out.html[0]).text
+            assert html.contains('ASSEMBLY QC: Coverage')
+            assert html.contains('Showing 1 of 2 profiles')
+            assert html.contains('ASSEMBLY QC: Mosdepth')
+            assert html.contains('ASSEMBLY QC: Alignment statistics')
+        }
+    }
+
+    test("Illumina primary mapped percentage and paired overlap correction") {
+        when {
+            params {
+                outdir = "$outputDir"
+                coverage_window_size = 128
+                coverage_save_bam = true
+            }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'sample1-unicycler',sample:'sample1',assembler:'unicycler',assembly_type:'short'], file('$projectDir/tests/fixtures/coverage/assembly.fasta')])
+                input[1] = Channel.of([[sample:'sample1',technology:'illumina',single_end:false,coverage_read_source:'fastp'], [file('$projectDir/tests/fixtures/coverage/illumina_R1.fastq.gz'),file('$projectDir/tests/fixtures/coverage/illumina_R2.fastq.gz')]])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def result = new groovy.json.JsonSlurper().parseText(file(workflow.out.report[0][1]).text)
+            assert result.summary.total_reads == 4
+            assert result.summary.mapped_reads == 2
+            assert result.summary.mapped_reads_percent == 50
+            assert result.summary.zero_coverage_bp == 1450
+            assert Math.abs(result.summary.mean_depth - 350.0/1800) < 0.00001
+            assert result.summary.max_depth == 1
+            assert result.summary.median_depth == 0
+            assert result.profiles[0].windows[-1][0..1] == [1408,1500]
+            assert file("$outputDir/assembly_qc/coverage/sample1/unicycler/sample1-unicycler/illumina/alignment").listFiles().size() == 2
+        }
+    }
+
+    test("hybrids, multiple samples and assemblers preserve separate identities") {
+        when {
+            params {
+                outdir = "$outputDir"
+                coverage_multiqc_max_profiles = 0
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'sample1-unicycler-medaka',sample:'sample1',assembler:'unicycler',polish:'medaka',assembly_type:'hybrid'], file('$projectDir/tests/fixtures/coverage/assembly.fasta')],
+                    [[id:'sample1-dragonflye-medaka',sample:'sample1',assembler:'dragonflye',polish:'medaka',assembly_type:'hybrid'], file('$projectDir/tests/fixtures/coverage/assembly.fasta')],
+                    [[id:'sample2-flye',sample:'sample2',assembler:'flye',assembly_type:'long'], file('$projectDir/tests/fixtures/coverage/assembly.fasta')]
+                )
+                input[1] = Channel.of(
+                    [[sample:'sample1',technology:'illumina',single_end:false,coverage_read_source:'fastp'], [file('$projectDir/tests/fixtures/coverage/illumina_R1.fastq.gz'),file('$projectDir/tests/fixtures/coverage/illumina_R2.fastq.gz')]],
+                    [[sample:'sample1',technology:'nanopore',single_end:true,coverage_read_source:'porechop_before_rasusa'], file('$projectDir/tests/fixtures/coverage/nanopore.fastq.gz')],
+                    [[sample:'sample2',technology:'nanopore',single_end:true,coverage_read_source:'porechop_before_rasusa'], file('$projectDir/tests/fixtures/coverage/nanopore.fastq.gz')]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.report.size() == 5
+            assert workflow.out.report.collect { it[0].id }.unique().size() == 5
+            def results = workflow.out.report.collect { new groovy.json.JsonSlurper().parseText(file(it[1]).text) }
+            assert results.count { it.metadata.sample == 'sample1' && it.metadata.technology == 'illumina' } == 2
+            assert results.count { it.metadata.sample == 'sample1' && it.metadata.technology == 'nanopore' } == 2
+            assert results.find { it.metadata.sample == 'sample2' }.summary.total_reads == 2
+            assert !file(workflow.out.html[0]).text.contains('id="coverage_profiles"')
+        }
+    }
+}

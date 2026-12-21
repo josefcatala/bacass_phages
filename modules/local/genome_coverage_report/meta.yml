@@ -1,0 +1,59 @@
+name: genome_coverage_report
+description: Summarize exact Mosdepth intervals including zeros and draw PNG/SVG genomic profiles.
+keywords:
+  - coverage
+  - visualization
+tools:
+  - matplotlib:
+      description: Scientific plotting library.
+      homepage: https://matplotlib.org/
+      documentation: https://matplotlib.org/stable/
+      licence: [PSF]
+      doi: 10.1109/MCSE.2007.55
+input:
+  - meta:
+      type: map
+      description: Sample, assembly, polishing, technology and read-source metadata.
+  - depth:
+      type: file
+      pattern: "*.per-base.bed.gz"
+      description: Exact zero-based half-open Mosdepth depth intervals.
+  - flagstat:
+      type: file
+      pattern: "*.flagstat"
+      description: SAMtools primary read counts.
+  - fai:
+      type: file
+      pattern: "*.fai"
+      description: Length and identity of every assembly contig.
+  - window_size:
+      type: integer
+      description: Plot window width in bp.
+  - min_mapq:
+      type: integer
+      description: Minimum mapping quality used by Mosdepth, recorded in provenance.
+output:
+  - summary:
+      type: file
+      pattern: "*.summary.tsv"
+      description: Assembly coverage and primary mapping statistics.
+  - report:
+      type: file
+      pattern: "*.report.json"
+      description: Results and analysis provenance for aggregation.
+  - statistics:
+      type: file
+      pattern: "*.tsv"
+      description: Summary, per-contig and exact depth distribution tables.
+  - plots:
+      type: file
+      pattern: "*.{png,svg}"
+      description: One coverage profile per contig, marking the mean and exact zero-depth spans.
+  - windows:
+      type: file
+      pattern: "*.windows.bed.gz"
+      description: Base-weighted window means in BED coordinates.
+authors:
+  - "@jfcatala"
+maintainers:
+  - "@jfcatala"

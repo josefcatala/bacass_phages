@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional native Pharokka genome maps from existing GenBank annotations, with
   PNG/SVG per contig, source preservation, provenance and explicit no-CDS status.
 
+- Experimental opt-in genomic coverage QC for final assemblies, using processed
+  reads before Rasusa, separate Illumina/Nanopore mapping, official
+  Minimap2/SAMtools/Mosdepth modules, exact zero-inclusive statistics, PNG/SVG
+  profiles, bounded MultiQC content and optional BAM publication.
 - Pipeline version plus Git commit in the MultiQC Software Versions entry for
   `bacass_phages`, including runs from a local checkout.
 - Optional local INPHARED database preparation and KmerFinder mode, preserving

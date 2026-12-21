@@ -41,6 +41,13 @@ shortNlong    ./data/S1_R1.fastq.gz    ./data/S1_R2.fastq.gz    ./data/S1_long_f
 
 An [example samplesheet](../assets/samplesheet.tsv) has been provided with the pipeline.
 
+## Optional assembly coverage QC
+
+Set `skip_coverage: false` in the parameters YAML to evaluate each final assembly
+using processed reads before Rasusa. See [coverage parameters, read sources,
+examples and limitations](coverage.md). This experimental analysis is disabled
+by default and is independent of CheckV, annotation and taxonomy.
+
 ## KmerFinder with INPHARED phage references
 
 Select `kmerfinder_db_type: inphared` to search processed reads against a prepared
@@ -123,6 +130,25 @@ against the complete NCBI snapshot; biological behaviour on new samples and
 systematic performance evaluation remain to be tested.
 See [outputs](output.md#reads-qc-and-sample-purity) and the
 [implementation record](development/kmerfinder_inphared_integration.md).
+
+## Coverage and Pharokka plotting together (`dev`)
+
+The `dev` integration branch includes both optional features. Add the following
+settings to your existing parameters YAML, retaining your current Pharokka and
+CheckV database paths:
+
+```yaml
+skip_coverage: false
+skip_annotation: false
+annotation_tool: pharokka
+pharokka_plot: true
+```
+
+Coverage results are under `assembly_qc/coverage/`, including a MultiQC section;
+genome maps are under `annotation/plots/pharokka/<assembly-id>/`. Both consume
+the final assembly independently. CheckV remains controlled by `skip_checkv`.
+See the [integration record](development/dev_integration.md),
+[coverage guide](coverage.md) and [plotting guide](pharokka_plot.md).
 
 ## CheckV viral assembly quality
 

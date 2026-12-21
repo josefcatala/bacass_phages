@@ -1,0 +1,14 @@
+{
+    "secondary supplementary duplicate QC-failed and low-MAPQ records do not contribute": {
+        "content": [
+            [
+                "versions.yml:md5,07b0b2881f624ac325607bc957737e9f"
+            ]
+        ],
+        "timestamp": "2026-12-21T16:32:10.381947844",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.8"
+        }
+    }
+}

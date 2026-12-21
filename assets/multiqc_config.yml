@@ -16,6 +16,8 @@ run_modules:
   - kraken
   - quast
   - busco
+  - mosdepth
+  - samtools
   - prokka
   - bakta
 
@@ -75,6 +77,12 @@ module_order:
       info: "This section of the report shows Prokka annotation results."
       path_filters:
         - "./prokka/*.txt"
+  - mosdepth:
+      name: "ASSEMBLY QC: Mosdepth"
+      info: "Depth distributions for final assemblies, separated by sequencing technology."
+  - samtools:
+      name: "ASSEMBLY QC: Alignment statistics"
+      info: "SAMtools statistics for coverage alignments. Counts in the custom coverage tables use primary reads."
   - bakta:
       name: "ANNOTATION: Bakta"
       info: "This section of the report shows Bakta annotation results."
@@ -88,6 +96,14 @@ report_section_order:
     order: 999
   checkv:
     order: -10
+  genome_coverage:
+    order: -5
+  coverage_summary:
+    order: 30
+  coverage_contigs:
+    order: 20
+  coverage_profiles:
+    order: 10
   pharokka:
     order: -20
   checkv_quality:
