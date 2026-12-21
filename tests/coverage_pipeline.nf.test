@@ -1,0 +1,86 @@
+nextflow_pipeline {
+    name "Coverage main-pipeline routing and defaults"
+    script "../main.nf"
+    tag "coverage"
+
+    test("disabled by default leaves existing assembly route unchanged - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\t${projectDir}/tests/fixtures/coverage/illumina_R1.fastq.gz\t${projectDir}/tests/fixtures/coverage/illumina_R2.fastq.gz\tNA\tNA\tNA\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'short'
+                assembler = 'unicycler'
+                skip_fastqc = true
+                skip_fastp = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_annotation = true
+                skip_checkv = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert !workflow.trace.succeeded().any { it.name.contains('COVERAGE') }
+            assert !file("$outputDir/assembly_qc/coverage").exists()
+            assert workflow.trace.succeeded().any { it.name.contains(':QUAST') }
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").tap { versions -> versions.Workflow['nf-core/bacass'] = 'v' + versions.Workflow['nf-core/bacass'].split(' - ', 2)[0] }).match()
+        }
+    }
+
+    test("enabled independently of annotation taxonomy and CheckV - stub") {
+        options "-stub-run"
+        setup {
+            def sheet = new File("$outputDir/input.tsv")
+            sheet.parentFile.mkdirs()
+            sheet.text = "ID\tR1\tR2\tLongFastQ\tFast5\tGenomeSize\nsample1\tNA\tNA\t${projectDir}/tests/fixtures/coverage/nanopore.fastq.gz\tNA\t1.5k\n"
+        }
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$outputDir/input.tsv"
+                assembly_type = 'long'
+                assembler = 'unicycler'
+                skip_nanoplot = true
+                skip_toulligqc = true
+                skip_pycoqc = true
+                skip_kraken2 = true
+                skip_kmerfinder = true
+                skip_busco = true
+                skip_annotation = true
+                skip_checkv = true
+                skip_polish = true
+                rasusa = true
+                rasusa_coverage = 1
+                skip_coverage = false
+            }
+        }
+        then {
+            assert workflow.success
+            def tasks = workflow.trace.succeeded().collect { it.name }
+            assert tasks.count { it.contains(':COVERAGE_ALIGN') } == 1
+            assert tasks.any { it.contains(':RASUSA') }
+            assert !tasks.any { it.contains('CHECKV') || it.contains('PHAROKKA') || it.contains('KMERFINDER') }
+            // nf-test 0.9.4 exposes task names, not work directories. Inspect the
+            // staged input of the uniquely identified coverage mapping stub.
+            def mappingDirectories = []
+            new File(outputDir.toString()).parentFile.toPath().resolve('work').toFile().eachFileRecurse { candidate ->
+                if (candidate.name == '.command.sh' && candidate.text.contains('ASSEMBLY_COVERAGE:COVERAGE_ALIGN')) {
+                    mappingDirectories << candidate.parentFile
+                }
+            }
+            assert mappingDirectories.size() == 1
+            assert mappingDirectories[0].listFiles().any { it.name.endsWith('porechop.fastq.gz') }
+            assert !mappingDirectories[0].listFiles().any { it.name.endsWith('rasusa.fastq.gz') }
+            def versions = file("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml").text
+            assert versions.contains('mosdepth: 0.3.14')
+            assert versions.contains('matplotlib: 3.8.2')
+        }
+    }
+}

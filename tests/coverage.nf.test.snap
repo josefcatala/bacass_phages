@@ -1,0 +1,15 @@
+{
+    "Nanopore depth includes uncovered positions and contigs": {
+        "content": [
+            [
+                "versions.yml:md5,57953bca7eaa98848ed449c4aa7c16ba",
+                "versions.yml:md5,e00e23049c18cb7de6ba68edc293394b"
+            ]
+        ],
+        "timestamp": "2026-12-21T16:32:18.579167551",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.10.8"
+        }
+    }
+}

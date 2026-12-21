@@ -79,6 +79,14 @@ If Kmerfinder is invoked, the pipeline will group samples according to the [Kmer
 > [!NOTE]
 > This scenario is supported when [Kmerfinder](https://bitbucket.org/genomicepidemiology/kmerfinder/src/master/) analysis is performed only.
 
+### Optional assembly coverage QC
+
+Enable `skip_coverage: false` in your parameters YAML to map processed reads
+before Rasusa to each final assembly. Illumina and Nanopore are evaluated
+separately, with zero-inclusive statistics, per-contig PNG/SVG profiles and
+MultiQC summaries. BAM publication is optional. This experimental branch is
+disabled by default; see the [coverage guide](docs/coverage.md).
+
 ## Usage
 
 > [!NOTE]

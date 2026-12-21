@@ -580,6 +580,42 @@
                     "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
                 }
             }
+        },
+        "coverage": {
+            "title": "Assembly coverage QC",
+            "type": "object",
+            "description": "Experimental mapping-based coverage evaluation of final assemblies. Disabled by default; uses processed reads before Rasusa.",
+            "properties": {
+                "skip_coverage": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip independent coverage evaluation of final assemblies."
+                },
+                "coverage_window_size": {
+                    "type": "integer",
+                    "default": 100,
+                    "minimum": 1,
+                    "description": "Window width in bp for genomic profiles; exact per-base depth and statistics are retained."
+                },
+                "coverage_min_mapq": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "maximum": 60,
+                    "description": "Minimum alignment mapping quality contributing to depth (not the primary mapped-read percentage)."
+                },
+                "coverage_save_bam": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Publish coverage BAM and BAI files in addition to reusable depth and statistics."
+                },
+                "coverage_multiqc_max_profiles": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "Maximum selectable contig profiles embedded in MultiQC across the run; zero disables profiles only. All external PNG/SVG plots are retained."
+                }
+            }
         }
     },
     "allOf": [
@@ -615,6 +651,9 @@
         },
         {
             "$ref": "#/$defs/generic_options"
+        },
+        {
+            "$ref": "#/$defs/coverage"
         }
     ]
 }

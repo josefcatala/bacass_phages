@@ -64,6 +64,15 @@ combines reads coming from multiple sequencing runs.
 
 </details>
 
+### Assembly coverage QC (optional)
+
+With `skip_coverage: false`, `assembly_qc/coverage/` contains statistics, exact
+zero-inclusive depth, window means and PNG/SVG profiles for every final
+assembly/technology. BAM and BAI publication requires `coverage_save_bam: true`.
+MultiQC includes native Mosdepth/SAMtools results and custom assembly/contig
+tables with a bounded set of selectable profiles. See [the coverage guide](coverage.md)
+for the directory layout, coordinates, alignment policy and scientific limits.
+
 ### Long Read Trimming
 
 This step performs long read trimming on Nanopore input (if provided) using [PoreChop](https://github.com/rrwick/Porechop) or filtering using [Filtlong](https://github.com/rrwick/Filtlong). Optionally, long reads can be downsampled to a target genome coverage using [Rasusa](https://github.com/mbhall88/rasusa) prior to trimming.

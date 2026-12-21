@@ -1,0 +1,49 @@
+name: assembly_coverage
+description: Map processed pre-Rasusa reads to every final assembly and report zero-inclusive coverage by technology.
+keywords:
+  - coverage
+  - assembly
+  - minimap2
+  - mosdepth
+components:
+  - minimap2/align
+  - samtools/index
+  - samtools/faidx
+  - samtools/stats
+  - samtools/flagstat
+  - mosdepth
+  - gunzip
+  - genome/coverage/report
+  - genome/coverage/multiqc
+input:
+  - assemblies:
+      type: file
+      description: Channel of tuples with assembly metadata and final FASTA, optionally gzipped.
+      pattern: "*.{fa,fasta,fna,fa.gz,fasta.gz,fna.gz}"
+  - reads:
+      type: file
+      description: Channel of tuples with sample, technology, single_end and coverage_read_source metadata and processed FASTQ files.
+      pattern: "*.{fastq,fq,fastq.gz,fq.gz}"
+output:
+  - summary:
+      type: file
+      description: Assembly-level zero-inclusive coverage and primary read mapping statistics.
+      pattern: "*.summary.tsv"
+  - report:
+      type: file
+      description: Reusable coverage results, plot windows and analysis policy.
+      pattern: "*.report.json"
+  - alignment:
+      type: file
+      description: Channel of metadata, BAM and BAI tuples; publication is optional.
+  - multiqc:
+      type: file
+      description: Native Mosdepth/SAMtools logs and aggregated MultiQC custom content.
+  - versions:
+      type: file
+      description: Legacy version files; newer official modules and plotting dependencies use the versions topic.
+      pattern: versions.yml
+authors:
+  - "@jfcatala"
+maintainers:
+  - "@jfcatala"

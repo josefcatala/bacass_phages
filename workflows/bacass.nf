@@ -60,6 +60,7 @@ include { FASTQ_TRIM_FASTP_FASTQC               } from '../subworkflows/nf-core/
 include { QC_NANOPLOT_TOULLIGQC                 } from '../subworkflows/local/qc_nanoplot_toulliqc'
 include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/kmerfinder_summary_download'
 include { READS_KMERFINDER_INPHARED             } from '../subworkflows/local/reads_kmerfinder_inphared'
+include { ASSEMBLY_COVERAGE                    } from '../subworkflows/local/assembly_coverage'
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
 include { FASTA_CHECKV                         } from '../subworkflows/local/fasta_checkv'
@@ -285,6 +286,16 @@ workflow BACASS {
             ch_filtlong_log_multiqc = FILTLONG.out.log
         }
     }
+
+    //
+    // Preserve processed reads for independent QC before replacing the assembler input
+    // with Rasusa output. Filtlong filtering itself may reduce the retained read set.
+    //
+    ch_coverage_reads = ch_short_preprocessed
+        .map { meta, reads -> tuple(meta + [technology: 'illumina', coverage_read_source: params.skip_fastp ? 'concatenated_input_skip_fastp' : 'fastp'], reads) }
+        .mix(ch_longreads_filtered.map { meta, reads ->
+            tuple(meta + [technology: 'nanopore', single_end: true, coverage_read_source: "${params.long_reads_filtering}_before_rasusa"], reads)
+        })
 
     //
     // MODULE: RASUSA, randomly subsample reads to a target coverage or number of bases.
@@ -809,6 +820,14 @@ workflow BACASS {
         }
         .set { ch_assembly }
 
+    // Final assemblies after optional polishing; evaluation never changes this channel.
+    ch_coverage_multiqc = channel.empty()
+    if (!params.skip_coverage) {
+        ASSEMBLY_COVERAGE(ch_assembly, ch_coverage_reads)
+        ch_versions = ch_versions.mix(ASSEMBLY_COVERAGE.out.versions)
+        ch_coverage_multiqc = ASSEMBLY_COVERAGE.out.multiqc
+    }
+
     //
     // MODULE: Kraken2, QC for sample purity
     //
@@ -1141,7 +1160,7 @@ workflow BACASS {
         ch_prokka_txt_multiqc.collect().ifEmpty([]),
         ch_bakta_txt_multiqc.collect().ifEmpty([]),
         ch_kmerfinder_multiqc.collectFile(name: 'multiqc_kmerfinder.yaml').ifEmpty([]),
-        ch_checkv_multiqc.mix(ch_pharokka_multiqc).collect().ifEmpty([]),
+        ch_checkv_multiqc.mix(ch_pharokka_multiqc).mix(ch_coverage_multiqc).collect().ifEmpty([]),
     )
     ch_multiqc_report = CUSTOM_MULTIQC.out.report.toList()
 

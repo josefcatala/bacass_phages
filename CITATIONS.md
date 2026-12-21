@@ -10,6 +10,14 @@
 
 ## Pipeline tools
 
+- [Mosdepth](https://doi.org/10.1093/bioinformatics/btx699)
+
+  > Pedersen BS, Quinlan AR. Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics. 2018;34(5):867–868. doi: 10.1093/bioinformatics/btx699.
+
+- [Matplotlib](https://doi.org/10.1109/MCSE.2007.55)
+
+  > Hunter JD. Matplotlib: A 2D Graphics Environment. Computing in Science & Engineering. 2007;9(3):90–95. doi: 10.1109/MCSE.2007.55.
+
 - [Pharokka](https://doi.org/10.1093/bioadv/vbac094)
 
   > Bouras G et al. Pharokka: a fast scalable bacteriophage annotation tool. Bioinformatics Advances (2023). doi: 10.1093/bioadv/vbac094.
@@ -121,6 +129,8 @@
 - [SAMtools](https://doi.org/10.1093/bioinformatics/btp352)
 
   > Li, H., Handsaker, B., Wysoker, A., Fennell, T., Ruan, J., Homer, N., … 1000 Genome Project Data Processing Subgroup. (2009). The Sequence Alignment/Map format and SAMtools. Bioinformatics , 25(16), 2078–2079. doi: 10.1093/bioinformatics/btp352.
+
+  > Danecek P et al. Twelve years of SAMtools and BCFtools. GigaScience. 2021;10(2):giab008. doi: 10.1093/gigascience/giab008.
 
 - [Kraken2](https://doi.org/10.1186/s13059-019-1891-0)
 
