@@ -242,6 +242,64 @@ def embedded_profile_svg(metadata, profile):
     return "".join(elements)
 
 
+def profile_selector(profiles):
+    """Three dependent selectors, scoped to the profiles embedded in this report."""
+    assemblies = list(dict.fromkeys((meta["sample"], meta["assembly_id"]) for meta, _profile in profiles))
+    assembly_ids = collections.Counter(assembly_id for _sample, assembly_id in assemblies)
+    assembly_options = []
+    for index, (sample, assembly_id) in enumerate(assemblies):
+        label = f"{sample} | {assembly_id}" if assembly_ids[assembly_id] > 1 else assembly_id
+        assembly_options.append(f'<option value="{index}">{escape(label)}</option>')
+
+    first_meta = profiles[0][0]
+    first_assembly = assemblies[0]
+    technologies = list(dict.fromkeys(meta["technology"] for meta, _profile in profiles
+                                     if (meta["sample"], meta["assembly_id"]) == first_assembly))
+    technology_options = [f'<option value="{escape(technology)}">{escape(technology)}</option>'
+                          for technology in technologies]
+    contig_options, panels = [], []
+    for index, (meta, profile) in enumerate(profiles):
+        assembly = assemblies.index((meta["sample"], meta["assembly_id"]))
+        if assembly == 0 and meta["technology"] == first_meta["technology"]:
+            contig_options.append(f'<option value="{index}">{escape(profile["contig"])}</option>')
+        visible = "block" if index == 0 else "none"
+        panels.append(f'<div class="coverage-profile-panel" data-profile="{index}" data-assembly="{assembly}" '
+                      f'data-technology="{escape(meta["technology"])}" data-contig="{escape(profile["contig"])}" '
+                      f'style="display:{visible}">'
+                      + embedded_profile_svg(meta, profile) + '</div>')
+
+    # Inline events also work when MultiQC inserts Custom Content HTML. Rebuild
+    # options from the scoped panels, preserving a selection only when valid.
+    onchange = escape("""
+        var root = this.closest('.coverage-profile-browser');
+        var assembly = root.querySelector('[data-role=assembly]');
+        var technology = root.querySelector('[data-role=technology]');
+        var contig = root.querySelector('[data-role=contig]');
+        var panels = Array.from(root.querySelectorAll('.coverage-profile-panel'));
+        function fill(select, options) {
+            var previous = select.value;
+            select.options.length = 0;
+            options.forEach(function(option) { select.add(new Option(option[1], option[0])); });
+            if (options.some(function(option) { return option[0] === previous; })) select.value = previous;
+        }
+        var available = panels.filter(function(panel) { return panel.dataset.assembly === assembly.value; });
+        var technologies = Array.from(new Set(available.map(function(panel) { return panel.dataset.technology; })));
+        fill(technology, technologies.map(function(value) { return [value, value]; }));
+        available = available.filter(function(panel) { return panel.dataset.technology === technology.value; });
+        fill(contig, available.map(function(panel) { return [panel.dataset.profile, panel.dataset.contig]; }));
+        panels.forEach(function(panel) { panel.style.display = panel.dataset.profile === contig.value ? 'block' : 'none'; });
+    """.strip())
+    controls = []
+    for role, label, options in (("assembly", "Assembly", assembly_options),
+                                 ("technology", "Technology", technology_options),
+                                 ("contig", "Contig", contig_options)):
+        controls.append(f'<label style="min-width:180px;max-width:100%">{label}: '
+                        f'<select class="form-control" data-role="{role}" onchange="{onchange}">'
+                        + ''.join(options) + '</select></label>')
+    return ('<div class="coverage-profile-browser"><div style="display:flex;flex-wrap:wrap;gap:12px">'
+            + ''.join(controls) + '</div>' + ''.join(panels) + '</div>')
+
+
 def multiqc(args):
     reports = [json.loads(Path(path).read_text()) for path in args.reports]
     reports = sorted((x for x in reports if x), key=lambda x: (x["metadata"]["sample"], x["metadata"]["assembly_id"], x["metadata"]["technology"]))
@@ -256,29 +314,32 @@ def multiqc(args):
             contigs[f"{label} :: {row['contig']}"] = row
     for name, section, data in [("summary", "Assembly comparison", summaries), ("contigs", "Contig statistics", contigs)]:
         content = custom_content(f"coverage_{name}", section, "table", data,
+                                 description=("Pipeline summary using Mosdepth depth and SAMtools flagstat primary-read counts. "
+                                              "Each final assembly and sequencing technology is evaluated independently. "
+                                              "Depth statistics include uncovered bases; mapped reads and covered bases are distinct metrics."
+                                              if name == "summary" else
+                                              "Pipeline statistics for each final contig, calculated from Mosdepth intervals. "
+                                              "Depth and breadth include uncovered bases and use the configured MAPQ and alignment-flag filters."),
                                  pconfig={"id": f"coverage_{name}_table", "title": section, "namespace": "Coverage"})
         Path(f"coverage_{name}_mqc.json").write_text(json.dumps(content, allow_nan=False) + "\n")
     # One selectable plot for all included profiles, never one report section per contig.
-    panels, options = [], []
+    profiles = []
     available = sum(len(x["profiles"]) for x in reports)
     for report_data in reports:
         for profile in report_data["profiles"]:
-            if len(panels) >= args.max_profiles:
+            if len(profiles) >= args.max_profiles:
                 break
-            index = len(panels)
-            label = escape(f"{report_data['metadata']['assembly_id']} | {report_data['metadata']['technology']} | {profile['contig']}")
-            options.append(f'<option value="{index}">{label}</option>')
-            visible = "block" if index == 0 else "none"
-            panels.append(f'<div class="coverage-profile-panel" data-profile="{index}" style="display:{visible}">'
-                          + embedded_profile_svg(report_data["metadata"], profile) + '</div>')
-    if panels:
+            profiles.append((report_data["metadata"], profile))
+    if profiles:
         # MultiQC 1.19 Custom Content does not support a list of linegraph datasets.
-        # A self-contained selector avoids separate sections and overlapping traces.
-        selector = ('<div><label>Assembly / technology / contig: <select class="form-control" '
-                    'onchange="var s=this; this.parentNode.parentNode.querySelectorAll(\'.coverage-profile-panel\').forEach(function(p){p.style.display=p.dataset.profile===s.value?\'block\':\'none\';});">'
-                    + ''.join(options) + '</select></label>' + ''.join(panels) + '</div>')
-        content = custom_content("coverage_profiles", "Genomic profiles", "html", selector,
-                                 description=f"Showing {len(panels)} of {available} profiles, sorted by sample, assembly and technology. "
+        content = custom_content("coverage_profiles", "Genomic profiles", "html", profile_selector(profiles),
+                                 description=f"Showing {len(profiles)} of {available} profiles, sorted by sample, assembly and technology. "
+                                             f"HTML profile limit: {args.max_profiles}. This cap keeps the report size manageable. "
+                                             "To change it, set `coverage_multiqc_max_profiles` in your parameters YAML "
+                                             "(for example, `coverage_multiqc_max_profiles: 50`) or pass "
+                                             "`--coverage_multiqc_max_profiles 50` when running the pipeline. "
+                                             "The limit applies only to embedded profiles; all statistics and external plots are retained. "
+                                             "Pipeline profiles from Mosdepth: select an assembly, an available technology and then a contig. "
                                              "All PNG/SVG profiles and exact zero-inclusive depth data are published separately. "
                                              "Window means are shown in blue; exact zero-depth spans are marked on the baseline.")
         Path("coverage_profiles_mqc.json").write_text(json.dumps(content, allow_nan=False) + "\n")

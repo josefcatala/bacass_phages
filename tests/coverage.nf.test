@@ -42,8 +42,25 @@ nextflow_workflow {
             def html = file(workflow.out.html[0]).text
             assert html.contains('ASSEMBLY QC: Coverage')
             assert html.contains('Showing 1 of 2 profiles')
-            assert html.contains('ASSEMBLY QC: Mosdepth')
-            assert html.contains('ASSEMBLY QC: Alignment statistics')
+            assert !html.contains('ASSEMBLY QC: Mosdepth')
+            assert !html.contains('ASSEMBLY QC: Alignment statistics')
+            def menuStart = html.indexOf('href="#genome_coverage" class="nav-l1"')
+            assert menuStart >= 0
+            def menu = html.substring(menuStart)
+            menu = menu.substring(0, menu.indexOf('</ul>'))
+            def titles = (menu =~ /class="nav-l2">([^<]+)<\/a>/).collect { it[1] }
+            assert titles == ['Cumulative depth', 'Mean contig depth', 'Mapped reads', 'Genomic profiles', 'Contig statistics', 'Assembly comparison']
+            ['mosdepth-coverage-dist-cov', 'samtools-stats', 'samtools-flagstat'].each { anchor ->
+                assert !html.contains("href=\"#${anchor}\"")
+            }
+            ['assembly', 'technology', 'contig'].each { role ->
+                assert html.contains("data-role=\"${role}\"")
+            }
+            // Native MultiQC JSON can contain NaN percentages for empty QC-fail
+            // categories. Check the original YAML exports without parsing that JSON.
+            ['mosdepth_cov_dist', 'multiqc_samtools_stats', 'multiqc_samtools_flagstat'].each { name ->
+                assert file("${workflow.out.data[0]}/${name}.yaml").exists()
+            }
         }
     }
 

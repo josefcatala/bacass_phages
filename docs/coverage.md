@@ -15,7 +15,7 @@ skip_coverage: false
 coverage_window_size: 100
 coverage_min_mapq: 20
 coverage_save_bam: false
-coverage_multiqc_max_profiles: 20
+coverage_multiqc_max_profiles: 25
 ```
 
 | Parameter                       | Default | Meaning                                                                                                                                            |
@@ -24,7 +24,7 @@ coverage_multiqc_max_profiles: 20
 | `coverage_window_size`          | `100`   | Plot window width in bp, at least 1. Does not change exact statistics or raw depth.                                                                |
 | `coverage_min_mapq`             | `20`    | Minimum mapping quality contributing to depth (0–60).                                                                                              |
 | `coverage_save_bam`             | `false` | Publish sorted BAM and BAI. They are still needed temporarily in `work/`.                                                                          |
-| `coverage_multiqc_max_profiles` | `20`    | Global maximum number of selectable contig profiles in MultiQC; 0 omits profiles but retains tables, native tool summaries and all external plots. |
+| `coverage_multiqc_max_profiles` | `25`    | Global maximum number of selectable contig profiles in MultiQC; 0 omits profiles but retains tables, native tool summaries and all external plots. |
 
 Example using this checkout and the existing user configuration:
 
@@ -147,15 +147,38 @@ window averaging masks them. Labels are in English.
 
 ## MultiQC
 
-Native Mosdepth and SAMtools modules consume the original logs. Custom content
-adds a single **ASSEMBLY QC: Coverage** parent section with assembly comparison,
-contig statistics and one selectable profile plot. Software Versions and the
-Workflow Summary retain their final positions.
+Native Mosdepth and SAMtools modules consume the original logs. Their retained
+plots and the pipeline's custom content share one **ASSEMBLY QC: Coverage**
+section, with short subsection titles in the sidebar:
+
+1. **Cumulative depth** — Mosdepth: percentage of assembly bases covered by at
+   least each depth.
+2. **Mean contig depth** — Mosdepth: average depth of each final contig.
+3. **Mapped reads** — SAMtools stats: mapped, MAPQ-zero and unmapped reads.
+4. **Genomic profiles** — pipeline profiles from Mosdepth intervals.
+5. **Contig statistics** — exact zero-inclusive depth statistics per contig.
+6. **Assembly comparison** — assembly statistics with SAMtools primary-read
+   counts and Mosdepth-derived depth and breadth.
+
+The software and metric definitions appear in each subsection's description.
+The non-cumulative coverage distribution, alignment-metrics panel and Flagstat
+panel are omitted from the report. Their original logs and parsed data remain
+available. Software Versions and the Workflow Summary retain their final positions.
+
+Genomic profiles have three dependent selectors: **Assembly**, **Technology**
+and **Contig**. Changing the assembly updates the available technologies;
+changing either selection updates the matching contigs. Only combinations
+with an embedded profile are offered. Assembly IDs shared by different samples
+are disambiguated with the sample name.
 
 All external PNG/SVG profiles are generated. Embedded profiles are sorted by
 sample, assembly and technology, capped by `coverage_multiqc_max_profiles`, and
 limited to approximately 2,000 windows per contig. The report states how many
-profiles were included. This cap does not remove table rows or external files.
+profiles were included, the configured limit and how to override it. The default
+limit is 25; change it in the parameters YAML, for example
+`coverage_multiqc_max_profiles: 50`, or on the command line with
+`--coverage_multiqc_max_profiles 50`. A value of 0 omits embedded profiles.
+This cap does not remove table rows or external files.
 The embedded profile uses window means, so consult external zero-span marks or
 the raw BED for exact numeric values. Embedded SVG also marks exact zero spans
 on the baseline. Large sample/contig tables can still

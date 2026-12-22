@@ -77,17 +77,19 @@ module_order:
       info: "This section of the report shows Prokka annotation results."
       path_filters:
         - "./prokka/*.txt"
-  - mosdepth:
-      name: "ASSEMBLY QC: Mosdepth"
-      info: "Depth distributions for final assemblies, separated by sequencing technology."
-  - samtools:
-      name: "ASSEMBLY QC: Alignment statistics"
-      info: "SAMtools statistics for coverage alignments. Counts in the custom coverage tables use primary reads."
+  - mosdepth
+  - samtools
   - bakta:
       name: "ANNOTATION: Bakta"
       info: "This section of the report shows Bakta annotation results."
       path_filters:
         - "./bakta/*.txt"
+
+# Keep parsing and exporting these results; omit their panels from the report.
+remove_sections:
+  - mosdepth-coverage-dist-cov
+  - samtools-stats
+  - samtools-flagstat
 
 report_section_order:
   sample_summary_assembly_metrics:

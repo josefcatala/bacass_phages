@@ -43,7 +43,7 @@ process CUSTOM_MULTIQC {
     custom_config_args="$custom_config"
 
     ## Run MultiQC once to parse tool logs
-    multiqc -f $args \$custom_config_args .
+    bacass_multiqc.py -f $args \$custom_config_args .
 
     ## Collect additional files to be included in the report
     if [ -d extra/ ] && compgen -G "extra/*" > /dev/null; then
@@ -60,7 +60,7 @@ process CUSTOM_MULTIQC {
     fi
 
     ## Run multiqc a second time
-    multiqc -f $args \$custom_config_args .
+    bacass_multiqc.py -f $args \$custom_config_args .
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

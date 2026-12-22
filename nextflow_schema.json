@@ -634,7 +634,7 @@
                 },
                 "coverage_multiqc_max_profiles": {
                     "type": "integer",
-                    "default": 20,
+                    "default": 25,
                     "minimum": 0,
                     "description": "Maximum selectable contig profiles embedded in MultiQC across the run; zero disables profiles only. All external PNG/SVG plots are retained."
                 }
