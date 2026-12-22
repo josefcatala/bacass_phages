@@ -404,7 +404,7 @@ Skipped tools do not create report sections.
 `Software Versions` is the penultimate section, immediately before
 `nf-core/bacass Workflow Summary`, including when viral tools are enabled.
 Its `bacass_phages` entry shows the pipeline version and seven-character Git
-commit, for example `2.7.0 - 654bf36`. The version and commit are also saved in
+commit, for example `2.7.1 - 654bf36`. The version and commit are also saved in
 `pipeline_info/nf_core_bacass_software_mqc_versions.yml`. Local checkouts use
 their Git HEAD when Nextflow does not supply a commit. If neither source is
 available, the entry explicitly says `commit unavailable`. The commit identifies

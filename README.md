@@ -1,167 +1,172 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/nf-core-bacass_logo_dark.png">
-    <img alt="nf-core/bacass" src="docs/images/nf-core-bacass_logo_light.png">
-  </picture>
-</h1>
+# bacass_phages
 
-[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_In_GitHub_Codespaces-black?labelColor=grey&logo=github)](https://github.com/codespaces/new/nf-core/bacass)
-[![GitHub Actions CI Status](https://github.com/nf-core/bacass/actions/workflows/nf-test.yml/badge.svg)](https://github.com/nf-core/bacass/actions/workflows/nf-test.yml)
-[![GitHub Actions Linting Status](https://github.com/nf-core/bacass/actions/workflows/linting.yml/badge.svg)](https://github.com/nf-core/bacass/actions/workflows/linting.yml)[![AWS CI](https://img.shields.io/badge/CI%20tests-full%20size-FF9900?labelColor=000000&logo=Amazon%20AWS)](https://nf-co.re/bacass/results)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.2669428-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.2669428)
-[![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
+**A fork of [nf-core/bacass](https://github.com/nf-core/bacass), adapted for bacteriophage assembly, quality assessment and annotation.**
 
-[![Nextflow](https://img.shields.io/badge/version-%E2%89%A525.10.4-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
-[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.1.0-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.1.0)
-[![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
-[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
-[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/nf-core/bacass)
+Current fork version: **2.7.1**.
 
-[![Get help on Slack](http://img.shields.io/badge/slack-nf--core%20%23bacass-4A154B?labelColor=000000&logo=slack)](https://nfcore.slack.com/channels/bacass)[![Follow on Bluesky](https://img.shields.io/badge/bluesky-%40nf__core-1185fe?labelColor=000000&logo=bluesky)](https://bsky.app/profile/nf-co.re)[![Follow on Mastodon](https://img.shields.io/badge/mastodon-nf__core-6364ff?labelColor=FFFFFF&logo=mastodon)](https://mstdn.science/@nf_core)[![Watch on YouTube](http://img.shields.io/badge/youtube-nf--core-FF0000?labelColor=000000&logo=youtube)](https://www.youtube.com/c/nf-core)
+This repository builds on the nf-core/bacass 2.7.0 workflow and its Nextflow DSL2 implementation. It retains support for Illumina short reads, Oxford Nanopore long reads and hybrid assemblies, and adds phage-oriented analysis and reporting. The original pipeline, its authors and the nf-core community provide the foundation for this work; see [Credits and citations](#credits-and-citations).
 
-## Introduction
+This is an independently developed fork. Use this checkout to run its additional functionality; the upstream documentation and test results describe the original pipeline.
 
-**nf-core/bacass** is a bioinformatics best-practice analysis pipeline for simple bacterial assembly and annotation. The pipeline is able to assemble short reads, long reads, or a mixture of short and long reads (hybrid assembly). By default, nf-core/bacass detects the available read type for each sample and routes it to compatible assembly strategies automatically.
+## Workflow and phage adaptations
 
-The pipeline is built using [Nextflow](https://www.nextflow.io), a workflow tool to run tasks across multiple compute infrastructures in a very portable manner. It uses Docker/Singularity containers making installation trivial and results highly reproducible. The [Nextflow DSL2](https://www.nextflow.io/docs/latest/dsl2.html) implementation of this pipeline uses one container per process which makes it much easier to maintain and update software dependencies. Where possible, these processes have been submitted to and installed from [nf-core/modules](https://github.com/nf-core/modules) in order to make them available to all nf-core pipelines, and to everyone within the Nextflow community!
+The assembly workflow inherited from [nf-core/bacass](https://github.com/nf-core/bacass) provides read QC and processing, compatible assemblers selected by read type, optional polishing and QUAST assessment. Available assemblers include Unicycler, MEGAHIT, Canu, Flye, Miniasm/Racon, Raven, Dragonflye and Autocycler. Multiple assemblers can be requested for comparison.
 
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->
+The main additions in this fork are:
 
-![nf-core-bacass-metro-map](./docs/images/nf-core-bacass-metro-map-nobg.png)
+| Feature              | Behavior                                                                                                                                                          | Documentation                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Viral assembly QC    | Optional CheckV assessment of each final assembly, independent of annotation and reference selection.                                                             | [CheckV usage](docs/usage.md#checkv-viral-assembly-quality)                    |
+| Phage annotation     | Pharokka annotation with complete annotation directories and dedicated MultiQC summaries.                                                                         | [Pharokka usage](docs/usage.md#pharokka-phage-annotation)                      |
+| Genome maps          | Optional PNG/SVG maps from existing Pharokka GenBank annotations, one pair per annotated contig.                                                                  | [Pharokka plotting](docs/pharokka_plot.md)                                     |
+| Phage references     | KmerFinder searches against a prepared local INPHARED collection, with reference selection per sample and local references for QUAST.                             | [Reference selection](docs/usage.md#kmerfinder-with-inphared-phage-references) |
+| Assembly coverage    | Optional mapping of processed reads to every final assembly, with separate Illumina/Nanopore results, exact statistics and contig profiles.                       | [Coverage guide](docs/coverage.md)                                             |
+| Integrated reporting | MultiQC sections for CheckV and Pharokka, sample-specific Porechop results, and a single Coverage block with dependent assembly, technology and contig selectors. | [Reporting changes](docs/development/porechop_multiqc.md)                      |
 
-On release, automated continuous integration tests run the pipeline on a full-sized dataset on the AWS cloud infrastructure. This ensures that the pipeline runs on AWS, has sensible resource allocation defaults set to run on real-world datasets, and permits the persistent storage of results to benchmark between pipeline releases and other analysis sources. The results obtained from the full-sized test can be viewed on the [nf-core website](https://nf-co.re/bacass/results).
+The workflow retains each assembly candidate for evaluation. Quality assessment, annotation and coverage operate on final assemblies, after optional polishing.
 
-## Pipeline summary
+## Defaults and optional analyses
 
-### Short Read Assembly
+Several defaults are inherited from nf-core/bacass. Selecting phage-specific options is explicit:
 
-This pipeline is primarily for bacterial assembly of next-generation sequencing reads. It can be used to quality trim your reads using [FastP](https://github.com/OpenGene/fastp) and performs basic sequencing QC using [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/). Afterwards, the pipeline performs read assembly using [Unicycler](https://github.com/rrwick/Unicycler) or [MEGAHIT](https://github.com/voutcn/megahit). Contamination of the assembly is checked using [Kraken2](https://ccb.jhu.edu/software/kraken2/) and [Kmerfinder](https://bitbucket.org/genomicepidemiology/kmerfinder/src/master/) to verify sample purity.
+| Setting                  | Default                        | To use the phage-oriented functionality                                                 |
+| ------------------------ | ------------------------------ | --------------------------------------------------------------------------------------- |
+| Read type                | `assembly_type: auto`          | Detects short, long or hybrid inputs per sample; an explicit mode can also be selected. |
+| Annotation               | `annotation_tool: prokka`      | Select `pharokka` and provide a compatible database.                                    |
+| CheckV                   | `skip_checkv: true`            | Set to `false` and provide a database or explicitly request its preparation.            |
+| KmerFinder database mode | `kmerfinder_db_type: bacteria` | Select `inphared` and provide a prepared local database.                                |
+| Coverage                 | `skip_coverage: true`          | Set to `false` to evaluate final assemblies.                                            |
+| Pharokka maps            | `pharokka_plot: false`         | Set to `true` when using Pharokka annotation.                                           |
+| BUSCO                    | Enabled, with `bacteria_odb10` | The example below sets `skip_busco: true` for its phage analysis.                       |
 
-### Long Read Assembly
+CheckV, Pharokka and INPHARED use separate databases. Supplying a database path does not by itself enable an analysis that is skipped. See [the parameter schema](nextflow_schema.json) and the [usage guide](docs/usage.md) for all options and compatibility checks.
 
-For users that only have Nanopore data, the pipeline can optionally downsample long reads to a target genome coverage using [Rasusa](https://github.com/mbhall88/rasusa), quality trim these using [PoreChop](https://github.com/rrwick/Porechop) or filter long reads by quality using [Filtlong](https://github.com/rrwick/Filtlong) and assesses basic sequencing QC utilizing [NanoPlot](https://github.com/wdecoster/NanoPlot) and [PycoQC](https://github.com/a-slide/pycoQC). Contamination of the assembly is checked using [Kraken2](https://ccb.jhu.edu/software/kraken2/) and [Kmerfinder](https://bitbucket.org/genomicepidemiology/kmerfinder/src/master/) to verify sample purity.
+## Quick start
 
-The pipeline can then perform long read assembly utilizing [Unicycler](https://github.com/rrwick/Unicycler), [Miniasm](https://github.com/lh3/miniasm) in combination with [Racon](https://github.com/isovic/racon), [Canu](https://github.com/marbl/canu), [Flye](https://github.com/fenderglass/Flye), [Raven](https://github.com/lbcb-sci/raven), a combination of several assemblers with [Autocycler](https://github.com/rrwick/Autocycler), and the [Dragonflye](https://github.com/rpetit3/dragonflye)(\*) pipeline. Long reads assembly can be polished using [Medaka](https://github.com/nanoporetech/medaka) or [NanoPolish](https://github.com/jts/nanopolish) with Fast5 files.
+### Requirements
 
-### Hybrid Assembly
+- Nextflow **25.10.4 or later**, with a compatible Java runtime. Targeted fork validation has used Nextflow 26.10.8.
+- Singularity or Docker for the pinned process containers. The examples below use Singularity.
+- Gzipped FASTQ reads and compatible local databases for the analyses you enable.
 
-For users specifying both short read and long read (NanoPore) data, the pipeline can perform a hybrid assembly approach utilizing [Unicycler](https://github.com/rrwick/Unicycler) (short read assembly followed by gap closing with long reads) or [Dragonflye](https://github.com/rpetit3/dragonflye) (long read assembly followed by polishing with short reads), taking the full set of information from short reads and long reads into account.
+### Prepare a samplesheet
 
-### Phage fork: optional CheckV assessment
-
-This fork adds an opt-in CheckV branch for viral assembly quality assessment.
-Enable it with `--skip_checkv false --checkv_db /path/to/checkv-db-v1.5`.
-CheckV preserves each assembly and runs independently of QUAST, BUSCO and
-annotation. The original bacterial defaults are retained during this first
-integration increment. See [CheckV usage](docs/usage.md#checkv-viral-assembly-quality)
-and [outputs](docs/output.md#checkv-viral-quality-assessment).
-
-Phage annotation is available with `--annotation_tool pharokka` and a compatible
-`--pharokka_db`. It runs independently of CheckV and preserves complete annotation
-directories, including GenBank, GFF, CDS FASTAs and logs. See
-[Pharokka usage](docs/usage.md#pharokka-phage-annotation).
-
-Optional genome maps can be generated with `pharokka_plot: true` using existing
-Pharokka GenBank outputs, with a PNG/SVG pair per annotated contig. See the
-[plotting guide](docs/pharokka_plot.md) for parameters and limitations.
-
-KmerFinder can use a locally prepared INPHARED phage database with
-`--kmerfinder_db_type inphared`. This mode selects references per sample from
-the indexed FASTA and compares accepted references with assemblies using QUAST.
-See [preparation and parameters](docs/usage.md#kmerfinder-with-inphared-phage-references).
-The planned full database release is recorded as **14Apr2025**, `excluding_refseq`;
-see the [reproducible database preparation guide](docs/inphared_database.md).
-The initial integration has been tested with synthetic sequences and the real
-pinned tools; evaluation against a complete INPHARED release is still pending.
-
-### Assembly QC and annotation
-
-In all cases, the assembly is assessed using [QUAST](http://bioinf.spbau.ru/quast) and [BUSCO](https://busco.ezlab.org/). The resulting bacterial assembly is furthermore annotated using [Prokka](https://github.com/tseemann/prokka), [Bakta](https://github.com/oschwengers/bakta) or [DFAST](https://github.com/nigyta/dfast_core).
-
-If Kmerfinder is invoked, the pipeline will group samples according to the [Kmerfinder](https://bitbucket.org/genomicepidemiology/kmerfinder/src/master/)-estimated reference genomes. Afterwards, two QUAST steps will be carried out: an initial ('general') [QUAST](http://bioinf.spbau.ru/quast) of all samples without reference genomes, and subsequently, a 'by reference genome' [QUAST](http://bioinf.spbau.ru/quast) to aggregate samples with their reference genomes.
-
-> [!NOTE]
-> This scenario is supported when [Kmerfinder](https://bitbucket.org/genomicepidemiology/kmerfinder/src/master/) analysis is performed only.
-
-### Optional assembly coverage QC
-
-Enable `skip_coverage: false` in your parameters YAML to map processed reads
-before Rasusa to each final assembly. Illumina and Nanopore are evaluated
-separately, with zero-inclusive statistics, per-contig PNG/SVG profiles and
-MultiQC summaries. BAM publication is optional. This experimental branch is
-disabled by default; see the [coverage guide](docs/coverage.md).
-
-## Usage
-
-> [!NOTE]
-> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
-
-First, prepare a samplesheet with your input data that looks as follows:
-
-`samplesheet.tsv`:
+Create a tab-separated `samplesheet.tsv` with these six columns. This example contains Nanopore reads for two phages:
 
 ```tsv
-ID      R1                            R2                            LongFastQ                    Fast5    GenomeSize
-shortreads      ./data/S1_R1.fastq.gz       ./data/S1_R2.fastq.gz       NA                            NA      NA
-longreads       NA                          NA                          ./data/S1_long_fastq.gz      ./data/FAST5  2.8m
-shortNlong      ./data/S1_R1.fastq.gz       ./data/S1_R2.fastq.gz       ./data/S1_long_fastq.gz      ./data/FAST5  2.8m
-
+ID	R1	R2	LongFastQ	Fast5	GenomeSize
+phageA	NA	NA	/path/to/reads/phageA/merged.fastq.gz	NA	47k
+phageB	NA	NA	/path/to/reads/phageB/merged.fastq.gz	NA	47k
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
+Use distinct sample IDs without spaces. FASTQ basenames may be identical when files belong to different sample directories. `NA` indicates an unavailable input; `47k` is an example expected genome size and must be adjusted for your samples. Canu and Autocycler require a genome-size estimate.
 
-Run nf-core/bacass with automatic per-sample assembly mode detection:
+For short reads, fill `R1` and, for paired reads, `R2`. For hybrid data, supply both short reads and `LongFastQ`. Automatic routing selects compatible assembly strategies for each sample. See [the samplesheet guide](docs/usage.md#samplesheet).
 
-```console
-nextflow run nf-core/bacass -profile <docker/singularity/podman/shifter/charliecloud/conda/institute> --input samplesheet.tsv --outdir results
+### Choose the analyses
+
+Save the following as `params-phage.yaml`. Replace the input, output and database paths. These are explicit example settings for Nanopore data, rather than a change to the inherited defaults:
+
+```yaml
+input: samplesheet.tsv
+outdir: results
+
+assembly_type: long
+assembler: flye
+
+# This example has no FAST5 files or taxonomic screening databases.
+skip_pycoqc: true
+skip_kraken2: true
+skip_kmerfinder: true
+skip_busco: true
+
+skip_checkv: false
+checkv_db: /path/to/checkv-db-v1.5
+
+skip_annotation: false
+annotation_tool: pharokka
+pharokka_db: /path/to/pharokka_db
+pharokka_plot: true
+
+skip_coverage: false
+coverage_multiqc_max_profiles: 25
 ```
 
-nf-core/bacass will detect whether each sample has short reads, long reads, or both, and will run only the assemblers compatible with that sample. If you prefer to force one mode for all samples, use `--assembly_type short`, `--assembly_type long`, or `--assembly_type hybrid`.
+Polishing follows the pipeline configuration: Medaka is the default method. Review the settings for your read data, or set `skip_polish: true` to omit polishing. For multiple assembly candidates, `assembler` accepts a comma-separated list of compatible assemblers.
 
-Example forcing long read assembly with Miniasm:
+To enable phage reference selection, replace `skip_kmerfinder: true` with:
 
-```console
-nextflow run nf-core/bacass -profile <docker/singularity/podman/shifter/charliecloud/conda/institute> --input samplesheet.tsv --assembly_type 'long' --assembler 'miniasm' --kraken2db "https://genome-idx.s3.amazonaws.com/kraken/k2_standard_8gb_20210517.tar.gz"
+```yaml
+skip_kmerfinder: false
+kmerfinder_db_type: inphared
+kmerfinderdb: /path/to/prepared/inphared-kmerfinder
 ```
+
+Prepare this database separately using the [database preparation guide](docs/inphared_database.md). INPHARED references are selected per sample; an accepted reference is used for that sample's assembly comparisons. Reference-free QUAST remains available when no reference is accepted.
+
+### Run this fork
+
+From a checkout containing the desired fork changes:
 
 ```bash
-nextflow run nf-core/bacass \
-  -profile <docker/singularity/.../institute> \
-  --input samplesheet.tsv \
-  --outdir <OUTDIR>
+cd /path/to/bacass_phages
+
+nextflow run . \
+  -profile singularity \
+  -params-file params-phage.yaml
 ```
 
-> [!WARNING]
-> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
+Use `-profile docker` for the Docker profile. Pipeline parameters belong in the YAML passed with `-params-file` or on the command line; executor and resource settings can be supplied separately with `-c resources.config`. To inspect parameters, run `nextflow run . --help`.
 
-For more details and further functionality, please refer to the [usage documentation](https://nf-co.re/bacass/usage) and the [parameter documentation](https://nf-co.re/bacass/parameters).
+## Results and MultiQC
 
-## Pipeline output
+Outputs are written below `outdir`, with optional directories created when their analyses run:
 
-To see the results of an example test run with a full size dataset refer to the [results](https://nf-co.re/bacass/results) tab on the nf-core website pipeline page.
-For more details about the output files and reports, please refer to the
-[output documentation](https://nf-co.re/bacass/output).
+| Location         | Contents                                                                          |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `reads_qc/`      | Read QC reports and processing logs; processed FASTQs when requested.             |
+| `assembly/`      | Assembler outputs and optional polishing outputs under `assembly/polishing/`.     |
+| `assembly_qc/`   | QUAST and optional CheckV, BUSCO and coverage results.                            |
+| `annotation/`    | Annotation outputs and optional Pharokka maps under `annotation/plots/pharokka/`. |
+| `taxonomy/`      | Optional Kraken2 and KmerFinder results, including selected references.           |
+| `multiqc/`       | `multiqc_report.html`, exported data, plots and assembly-metric tables.           |
+| `pipeline_info/` | Software versions and workflow execution records.                                 |
 
-## Credits
+The report groups coverage results under **ASSEMBLY QC: Coverage**: Cumulative depth, Mean contig depth, Mapped reads, Genomic profiles, Contig statistics and Assembly comparison. Profiles have three dependent selectors: **Assembly → Technology → Contig**.
 
-nf-core/bacass was initiated by [Andreas Wilm](https://github.com/andreas-wilm), originally written by [Alex Peltzer](https://github.com/apeltzer) (DSL1), rewritten by [Daniel Straub](https://github.com/d4straub) (DSL2) and maintained by [Daniel Valle-Millares](https://github.com/Daniel-VM).
+By default, the HTML includes up to **25 profiles** across the run to bound report size. Change `coverage_multiqc_max_profiles` in your parameters YAML, or pass `--coverage_multiqc_max_profiles 50`, for example. All statistics and external PNG/SVG profiles are retained; `0` omits embedded profiles only.
 
-## Contributions and Support
+See the [output guide](docs/output.md), [coverage guide](docs/coverage.md) and [Pharokka plotting guide](docs/pharokka_plot.md) for file layouts and metric definitions.
 
-If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
+## Validation and interpretation
 
-For further information or help, don't hesitate to get in touch on the [Slack `#bacass` channel](https://nfcore.slack.com/channels/bacass) (you can join with [this invite](https://nf-co.re/join/slack)).
+Targeted tests cover read routing, viral QC and annotation integration, native coverage calculations, database preparation, reporting and profile selection. Implementation and validation records are available in [development documentation](docs/development/dev_integration.md), the [reporting record](docs/development/porechop_multiqc.md) and the [changelog](CHANGELOG.md). These are technical checks; performance and biological interpretation must be evaluated for the dataset being analysed.
 
-## Citations
+The documented local reference collection combines **INPHARED2 29Nov2026 metadata with independently acquired NCBI sequences**. Technical validation of the complete prepared collection is recorded, while identity with the official INPHARED2 release FASTA remains unverified. Consult the [provenance record](assets/inphared2_release.json) and [database guide](docs/inphared_database.md) when reproducing or citing this collection.
 
-If you use nf-core/bacass for your analysis, please cite it using the following doi: [10.5281/zenodo.2669428](https://doi.org/10.5281/zenodo.2669428)
+Coverage, reference similarity and annotation provide complementary evidence. Coverage alone does not establish assembly completeness or circularity, and a match in a phage-only reference collection does not demonstrate sample purity. Pharokka's circular map layout also does not establish genome circularity. The linked guides describe these limitations and the evidence each analysis provides.
 
-An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
+## Credits and citations
 
-You can cite the `nf-core` publication as follows:
+This fork derives from **[nf-core/bacass](https://github.com/nf-core/bacass)**. Credit for the original pipeline belongs to its authors and contributors:
 
-> **The nf-core framework for community-curated bioinformatics pipelines.**
->
-> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
->
-> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
+- [Andreas Wilm](https://github.com/andreas-wilm), who initiated the project.
+- [Alexander Peltzer](https://github.com/apeltzer), who wrote the original DSL1 implementation.
+- [Daniel Straub](https://github.com/d4straub), who rewrote the workflow in DSL2.
+- [Daniel Valle-Millares](https://github.com/Daniel-VM), credited as maintainer in the inherited project.
+- The nf-core community and contributors to the original pipeline and its modules.
+
+When using this fork, cite the original pipeline and the methods actually used:
+
+- **nf-core/bacass:** [10.5281/zenodo.2669428](https://doi.org/10.5281/zenodo.2669428).
+- **nf-core framework:** Ewels et al. (2020), _The nf-core framework for community-curated bioinformatics pipelines_. [10.1038/s41587-020-0439-x](https://doi.org/10.1038/s41587-020-0439-x).
+- **Nextflow:** Di Tommaso et al. (2017), _Nextflow enables reproducible computational workflows_. [10.1038/nbt.3820](https://doi.org/10.1038/nbt.3820).
+- **Analysis tools:** references for CheckV, Pharokka, assemblers, QC tools and other dependencies are collected in [CITATIONS.md](CITATIONS.md).
+
+Also record this fork's repository, branch or commit and the database releases used, so its adaptations can be identified separately from upstream Bacass.
+
+## License and contributions
+
+The repository retains the original **MIT license** and the nf-core/bacass copyright notice; see [LICENSE](LICENSE).
+
+For contributions, see [the contributing guidelines](docs/CONTRIBUTING.md). Report fork-specific issues in this repository with the commit, relevant parameters and execution logs.

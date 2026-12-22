@@ -3,7 +3,17 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased — phage fork
+## v2.7.1 — bacass_phages (2026-12-22)
+
+### Changed
+
+- Reorganize the README around the phage fork, retaining upstream Bacass credits,
+  citations and license, updating usage and database status, and removing badges.
+- Group coverage plots and tables under one MultiQC section with short sidebar
+  titles, omitting the non-cumulative depth, alignment-metrics and Flagstat panels.
+- Add dependent assembly, technology and contig selectors for genomic profiles.
+- Increase the default embedded-profile limit to 25 and document the active limit
+  and YAML/CLI overrides in the report.
 
 ### Added
 
@@ -40,6 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synthetic stub and parameter validation tests for the CheckV integration.
 
 ### Fixed
+
+- Identify Porechop samples by their log filenames in MultiQC, preserving results
+  when input FASTQs share a basename such as `merged.fastq.gz`.
 
 - Remove the redundant `first()` operator from the INPHARED database value
   channel, eliminating the Nextflow warning while retaining one reusable database
