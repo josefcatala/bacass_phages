@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve reference-based QUAST metrics for every assembly in MultiQC by reading
+  reference-free reports first. Assemblies without a reference retain their basic QC.
+
 - Identify Porechop samples by their log filenames in MultiQC, preserving results
   when input FASTQs share a basename such as `merged.fastq.gz`.
 

@@ -327,18 +327,26 @@ assembly. CARD/VFDB hits are annotation evidence, not phenotypic confirmation.
 ## Assembly QC with QUAST and BUSCO
 
 The assembly QC is performed with [QUAST](http://quast.sourceforge.net/quast) for all assemblies in one report. It reports multiple metrics including number of contigs, N50, lengths etc in form of an html report. It further creates an HTML file with integrated contig viewer (Icarus).
+
+When reference-based QUAST reports are available, MultiQC prioritizes them for
+each assembly over the reference-free reports. Misassemblies, mismatches, indels
+and genome fraction therefore come from that assembly's selected reference
+comparison. Assemblies without a reference retain their basic QC metrics;
+unavailable reference metrics remain missing rather than being replaced by zero.
+
 It also runs [BUSCO](https://busco.ezlab.org/), a software which assess genome quality based on the presence of lineage-specific single-copy orthologs
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `assembly_qc/quast/report/`
+- `assembly_qc/quast/overall/report/`
+  - `report.tsv`: Assembly QC metrics in tab-separated format.
   - `icarus.html`: QUAST's contig browser as HTML
   - `report.html`: QUAST assembly QC as HTML report
   - `report.pdf`: QUAST assembly QC as pdf
-  - `icarus.html`: QUAST's contig browser as HTML
-  - `report.html`: QUAST assembly QC as HTML report
-  - `report.pdf`: QUAST assembly QC as pdf
+
+- `assembly_qc/quast/per_sample/<sample>/`: comparisons of assembly candidates for a sample.
+- `assembly_qc/quast/per_reference/<reference>/`: comparisons against accepted references, when available.
 
 - `assembly_qc/busco/`: BUSCO reports
   - `<SampleName>-<Assembler>-<PolishingMethod>-<BuscoLineage>-busco.batch_summary.txt`: BUSCO batch summary

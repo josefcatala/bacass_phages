@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Run pinned MultiQC with native and custom coverage sections in one module."""
+"""Run MultiQC with reference-aware QUAST selection and grouped coverage plots."""
+
+from pathlib import Path
 
 
 COVERAGE_SECTIONS = {
@@ -21,6 +23,27 @@ COVERAGE_SECTIONS = {
     "coverage_contigs": ("Contig statistics", None),
     "coverage_summary": ("Assembly comparison", None),
 }
+
+
+def prioritize_reference_quast_reports():
+    """Let native QUAST parsing finish with the reference report for each assembly."""
+    from multiqc.utils import report
+
+    files = report.files.get("quast", [])
+    if not files:
+        return
+
+    def priority(log):
+        path = Path(log["root"]) / log["fn"]
+        with path.open() as handle:
+            has_reference = any(line.split("\t", 1)[0] in ("Reference length", "Genome fraction (%)")
+                                for line in handle)
+        return has_reference, str(path)
+
+    # MultiQC 1.19 replaces an assembly's entire row on every report. Read all
+    # reference-free reports first, so each selected reference wins regardless
+    # of discovery order. Assemblies without a reference retain their basic QC.
+    report.files["quast"] = sorted(files, key=priority)
 
 
 def group_coverage_sections():
@@ -62,6 +85,7 @@ def main():
     from multiqc.__main__ import run_multiqc
     from multiqc.utils import plugin_hooks
 
+    plugin_hooks.hook_functions.setdefault("before_modules", []).append(prioritize_reference_quast_reports)
     plugin_hooks.hook_functions.setdefault("after_modules", []).append(group_coverage_sections)
     run_multiqc()
 
