@@ -130,6 +130,14 @@ disable_version_detection: true
 use_filename_as_sample_name:
   - prokka
   - bakta
+  - porechop
+
+# Porechop logs record the input FASTQ basename, which may be identical across
+# samples (e.g. merged.fastq.gz). The pipeline names logs <meta.id>.porechop.log.
+extra_fn_clean_exts:
+  - type: regex
+    pattern: '\.porechop\.log$'
+    module: porechop
 
 # NanoPlot prefixes NanoStats outputs with the sample ID. Retain the conventional
 # filename suffix while keeping the sample IDs displayed by MultiQC unchanged.
