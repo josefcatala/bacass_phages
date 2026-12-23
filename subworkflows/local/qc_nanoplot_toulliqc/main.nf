@@ -21,11 +21,13 @@ workflow QC_NANOPLOT_TOULLIGQC {
     nanoplot_png     = channel.empty()
     nanoplot_html    = channel.empty()
     nanoplot_txt     = channel.empty()
+    nanoplot_read_data = channel.empty()
     if (!skip_nanplot) {
         NANOPLOT ( ch_fastq )
         nanoplot_png     = NANOPLOT.out.png
         nanoplot_html    = NANOPLOT.out.html
         nanoplot_txt     = NANOPLOT.out.txt
+        nanoplot_read_data = NANOPLOT.out.read_data
     }
 
     /*
@@ -47,6 +49,7 @@ workflow QC_NANOPLOT_TOULLIGQC {
     nanoplot_png
     nanoplot_html
     nanoplot_txt
+    nanoplot_read_data
 
     toulligqc_report_data
     toulligqc_report_html

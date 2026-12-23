@@ -39,7 +39,11 @@ process CUSTOM_MULTIQC {
     script:
     def args = task.ext.args ?: ''
     def custom_config = multiqc_custom_config ? "--config $multiqc_custom_config" : ''
+    // Track the imported helper as part of this task's script for -resume.
+    def distributions_fingerprint = java.security.MessageDigest.getInstance('SHA-256')
+        .digest(file("${projectDir}/bin/nanoplot_distributions.py").bytes).encodeHex().toString()
     """
+    # nanoplot_distributions.py: ${distributions_fingerprint}
     custom_config_args="$custom_config"
 
     ## Run MultiQC once to parse tool logs

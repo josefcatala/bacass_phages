@@ -60,6 +60,15 @@ output:
           description: Stats from NanoPlot
           pattern: "*{.txt}"
           ontologies: []
+  read_data:
+    - - meta:
+          type: map
+          description: Sample metadata.
+      - "*NanoPlot-data.tsv.gz":
+          type: file
+          description: Optional compressed per-read statistics, produced with --raw.
+          pattern: "*NanoPlot-data.tsv.gz"
+          ontologies: []
   versions_nanoplot:
     - - ${task.process}:
           type: string

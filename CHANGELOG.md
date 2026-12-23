@@ -3,6 +3,14 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Native MultiQC read-quality and read-length distributions under NanoPlot /
+  NanoStats, using sample-prefixed per-read NanoPlot exports, shared intervals
+  and per-sample percentages, with no read subsampling.
+
 ## v2.7.1 — bacass_phages (2026-12-22)
 
 ### Changed

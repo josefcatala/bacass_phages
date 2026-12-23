@@ -102,6 +102,12 @@ This step performs long read trimming on Nanopore input (if provided) using [Por
 
 These steps perform long read QC for input data (if provided).
 
+NanoPlot exports `SAMPLE-NanoPlot-data.tsv.gz` alongside `SAMPLE-NanoStats.txt`
+under `reads_qc/longreads/nanoplot/`. MultiQC uses the per-read export to add
+**Read quality** and **Read length** distributions to the existing NanoPlot /
+NanoStats section. Curves show percentages of reads in shared intervals; the
+summary table is retained. See [data sources and interpretation](nanoplot_distributions.md).
+
 Please refer to the documentation of [NanoPlot](https://github.com/wdecoster/NanoPlot), [PycoQC](https://a-slide.github.io/pycoQC/) and [ToulligQC](https://github.com/GenomiqueENS/toulligQC) if you want to know more about the plots created by these tools.
 
 <details markdown="1">

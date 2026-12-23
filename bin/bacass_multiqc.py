@@ -84,9 +84,11 @@ def group_coverage_sections():
 def main():
     from multiqc.__main__ import run_multiqc
     from multiqc.utils import plugin_hooks
+    from nanoplot_distributions import add_nanoplot_distributions
 
     plugin_hooks.hook_functions.setdefault("before_modules", []).append(prioritize_reference_quast_reports)
     plugin_hooks.hook_functions.setdefault("after_modules", []).append(group_coverage_sections)
+    plugin_hooks.hook_functions.setdefault("after_modules", []).append(add_nanoplot_distributions)
     run_multiqc()
 
 

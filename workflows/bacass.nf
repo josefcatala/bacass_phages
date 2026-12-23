@@ -231,6 +231,7 @@ workflow BACASS {
             params.skip_toulligqc  // skip the toulligqc
         )
         ch_nanoplot_txt_multiqc = QC_NANOPLOT_TOULLIGQC.out.nanoplot_txt
+            .mix(QC_NANOPLOT_TOULLIGQC.out.nanoplot_read_data)
 
         //
         // MODULE: PYCOQC, quality check for nanopore reads and Quality/Length Plots

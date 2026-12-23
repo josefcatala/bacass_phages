@@ -42,6 +42,11 @@ output:
       description: |
         Structure: [ val(meta), path(*.txt) ]
         NanoPlot text statistics.
+  - nanoplot_read_data:
+      type: file
+      description: |
+        Structure: [ val(meta), path(*NanoPlot-data.tsv.gz) ]
+        Compressed per-read lengths and qualities exported by NanoPlot with --raw.
   - toulligqc_report_data:
       type: file
       description: |

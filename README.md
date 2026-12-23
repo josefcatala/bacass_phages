@@ -134,6 +134,10 @@ Outputs are written below `outdir`, with optional directories created when their
 
 The report groups coverage results under **ASSEMBLY QC: Coverage**: Cumulative depth, Mean contig depth, Mapped reads, Genomic profiles, Contig statistics and Assembly comparison. Profiles have three dependent selectors: **Assembly → Technology → Contig**.
 
+**LONG-READ QC: NanoPlot / NanoStats** retains its summary table and adds native
+**Read quality** and **Read length** distributions, normalized per sample using
+NanoPlot's per-read data. See the [distribution guide](docs/nanoplot_distributions.md).
+
 By default, the HTML includes up to **25 profiles** across the run to bound report size. Change `coverage_multiqc_max_profiles` in your parameters YAML, or pass `--coverage_multiqc_max_profiles 50`, for example. All statistics and external PNG/SVG profiles are retained; `0` omits embedded profiles only.
 
 See the [output guide](docs/output.md), [coverage guide](docs/coverage.md) and [Pharokka plotting guide](docs/pharokka_plot.md) for file layouts and metric definitions.

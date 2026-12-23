@@ -14,6 +14,7 @@ process NANOPLOT {
     tuple val(meta), path("*.html")                , emit: html
     tuple val(meta), path("*.png") , optional: true, emit: png
     tuple val(meta), path("*.txt")                 , emit: txt
+    tuple val(meta), path("*NanoPlot-data.tsv.gz"), optional: true, emit: read_data
     tuple val("${task.process}"), val('NanoPlot'), eval('NanoPlot --version | sed \'s/^.*NanoPlot //; s/ .*\$//\''), emit: versions_nanoplot, topic: versions
 
     when:
@@ -31,7 +32,10 @@ process NANOPLOT {
     """
 
     stub:
+    def raw_name = (meta.id + '-NanoPlot-data.tsv.gz').replace("'", "'\"'\"'")
+    def raw_stub = (task.ext.args ?: '').contains('--raw') ? "printf 'lengths\\tquals\\n' | gzip -n > '${raw_name}'" : ''
     """
+    ${raw_stub}
     touch LengthvsQualityScatterPlot_dot.html
     touch LengthvsQualityScatterPlot_kde.html
     touch NanoPlot-report.html

@@ -1,0 +1,92 @@
+nextflow_workflow {
+    name "NanoPlot read distributions in native MultiQC plots"
+    script "../tests/nanoplot_multiqc.nf"
+    workflow "NANOPLOT_REPORT"
+    config "./nanoplot_multiqc.config"
+    tag "nanoplot_multiqc"
+
+    test("identical FASTQ basenames keep separate samples and normalize by read count") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [[id:'A'], file('$projectDir/tests/fixtures/nanoplot/A/merged.fastq.gz')],
+                    [[id:'B'], file('$projectDir/tests/fixtures/nanoplot/B/merged.fastq.gz')]
+                )
+                input[1] = false
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.raw.size() == 2
+            assert workflow.out.raw.collect { file(it[1]).name }.sort() == ['A-NanoPlot-data.tsv.gz', 'B-NanoPlot-data.tsv.gz']
+            def html = file(workflow.out.report[0]).text
+            def menuStart = html.indexOf('href="#nanostat" class="nav-l1"')
+            assert menuStart >= 0
+            def menu = html.substring(menuStart)
+            menu = menu.substring(0, menu.indexOf('</ul>'))
+            assert menu.contains('href="#nanoplot-read-quality" class="nav-l2">Read quality</a>')
+            assert menu.contains('href="#nanoplot-read-length" class="nav-l2">Read length</a>')
+            def data = new groovy.json.JsonSlurper().parseText(file("${workflow.out.data[0]}/multiqc_data.json").text)
+            def stats = data.report_saved_raw_data.nanoplot_read_distributions
+            assert stats.keySet() == ['A', 'B'] as Set
+            assert stats.A.length.reads == 48
+            assert stats.B.length.reads == 96
+            ['A','B'].each { sample ->
+                assert Math.abs(stats[sample].quality.median - 18) < 0.0001
+                assert stats[sample].length.median == 700
+            }
+            def plots = data.report_plot_data.findAll { key, value -> key.startsWith('nanoplot_read_') }
+            assert plots.size() == 2
+            plots.each { key, plot ->
+                assert plot.plot_type == 'xy_line'
+                def series = plot.datasets[0]
+                assert series.collect { it.name }.sort() == ['A', 'B']
+                assert series[0].data == series[1].data
+                series.each { sample -> assert Math.abs(sample.data.collect { it[1] }.sum() - 100) < 0.0001 }
+            }
+            assert file("${workflow.out.data[0]}/nanoplot_read_distributions.yaml").exists()
+        }
+    }
+
+    test("skipping NanoPlot also omits its raw data and distribution sections") {
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'A'], file('$projectDir/tests/fixtures/nanoplot/A/merged.fastq.gz')])
+                input[1] = true
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.raw.size() == 0
+            def html = file(workflow.out.report[0]).text
+            assert !html.contains('id="nanoplot-read-quality"')
+            assert !html.contains('id="nanoplot-read-length"')
+        }
+    }
+
+    test("stub exports an empty raw header without inventing read distributions") {
+        options "-stub-run"
+        when {
+            params { outdir = "$outputDir" }
+            workflow {
+                """
+                input[0] = Channel.of([[id:'A'], file('$projectDir/tests/fixtures/nanoplot/A/merged.fastq.gz')])
+                input[1] = false
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.raw.size() == 1
+            def stream = new java.util.zip.GZIPInputStream(file(workflow.out.raw[0][1]).newInputStream())
+            assert stream.withCloseable { it.text } == 'lengths\tquals\n'
+            assert !file(workflow.out.report[0]).text.contains('id="nanoplot-read-quality"')
+        }
+    }
+}

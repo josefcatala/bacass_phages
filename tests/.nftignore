@@ -23,6 +23,9 @@ multiqc/summary_comparison_assembly_metrics.csv
 multiqc/summary_sample_assembly_metrics.csv
 multiqc/multiqc_data/porechop.yaml
 multiqc/multiqc_data/multiqc_fastp.yaml
+# NanoPlot frequency values are checked explicitly by nanoplot_multiqc.nf.test.
+multiqc/multiqc_data/mqc_nanoplot_read_*_1.yaml
+multiqc/multiqc_data/nanoplot_read_distributions.yaml
 fastqc/*_fastqc.{html,zip}
 FastQC/raw/*.{html,zip}
 FastQC/trim/*.{html,zip}
