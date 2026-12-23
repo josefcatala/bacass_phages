@@ -2,7 +2,7 @@
 
 **A fork of [nf-core/bacass](https://github.com/nf-core/bacass), adapted for bacteriophage assembly, quality assessment and annotation.**
 
-Current fork version: **2.7.1**.
+Current fork version: **2.7.2**.
 
 This repository builds on the nf-core/bacass 2.7.0 workflow and its Nextflow DSL2 implementation. It retains support for Illumina short reads, Oxford Nanopore long reads and hybrid assemblies, and adds phage-oriented analysis and reporting. The original pipeline, its authors and the nf-core community provide the foundation for this work; see [Credits and citations](#credits-and-citations).
 
